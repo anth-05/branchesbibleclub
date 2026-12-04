@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Editor · Branches Bible Club</title>
+<link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="portal.css">
+<style>
+/* EDITOR — design + light preview wiring. Saving/publishing is not built yet (see portal/README.md).
+   Layout: top bar · icon rail · tool panel · live canvas · inspector. */
+body{display:grid;grid-template-rows:60px minmax(0,1fr);height:100vh;overflow:hidden}
+
+/* top bar — translucent material */
+.bar{display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;background:rgba(253,245,232,.86);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);box-shadow:0 1px 0 var(--line);z-index:20}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand img{width:34px;height:34px;border-radius:50%}
+.pagepick{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:600;cursor:pointer}
+@media(hover:hover){.pagepick:hover{background:rgba(62,42,31,.06)}}
+.pagepick small{font-weight:500;color:var(--muted)}
+.mid{margin-inline:auto;display:flex;gap:10px;align-items:center}
+.mid .seg button{min-width:44px;display:grid;place-items:center}
+.status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--leaf)}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--oat);display:grid;place-items:center;font:700 15px Figtree,sans-serif;color:var(--walnut);border:0;cursor:pointer}
+
+/* workspace */
+.work{display:grid;grid-template-columns:76px 300px minmax(0,1fr) 300px;min-height:0}
+.rail{display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--chrome);border-right:1px solid var(--line);overflow-y:auto}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;padding:6px 0;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;transition:background-color 160ms,color 160ms}
+.rail button[aria-selected=true]{background:var(--card);color:var(--terraText);box-shadow:0 1px 3px var(--line2)}
+@media(hover:hover){.rail button:not([aria-selected=true]):hover{background:rgba(62,42,31,.06);color:var(--ink)}}
+.rail .grow{flex:1}
+
+.panel,.insp{background:var(--paper);overflow-y:auto;min-height:0}
+.panel{border-right:1px solid var(--line)}
+.insp{border-left:1px solid var(--line)}
+.phead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:18px 18px 12px;background:var(--paper)}
+.phead h2{font-size:24px}
+.pbody{padding:4px 18px 28px;display:flex;flex-direction:column;gap:18px}
+.group{display:flex;flex-direction:column;gap:10px}
+.group>.t{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
+[role=tabpanel][hidden]{display:none}
+
+/* sections list */
+.layers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.layers li{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 6px 0 4px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.layers li.on{box-shadow:inset 0 0 0 2px var(--sel);background:#F4F7FE}
+.layers li.off .nm{opacity:.45;text-decoration:line-through}
+.grip{width:24px;height:40px;display:grid;place-items:center;color:#B7A493;cursor:grab}
+.layers .nm{flex:1;font-weight:500;cursor:pointer;padding:12px 0}
+.layers .icon-btn{width:36px;height:36px}
+
+/* theme */
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.preset{display:flex;flex-direction:column;gap:6px;padding:8px;border:0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;font-size:12px;font-weight:600;text-align:left}
+.preset[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--terra)}
+.preset span.sw{display:flex;height:34px;border-radius:8px;overflow:hidden}
+.preset span.sw i{flex:1}
+.colors{display:flex;flex-direction:column;gap:2px}
+.color{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 6px;border-radius:10px;cursor:pointer}
+@media(hover:hover){.color:hover{background:rgba(62,42,31,.05)}}
+.color input{width:34px;height:34px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;flex:none}
+.color input::-webkit-color-swatch-wrapper{padding:0}.color input::-webkit-color-swatch{border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.color input::-moz-color-swatch{border:0;border-radius:50%}
+.color b{flex:1;font-weight:500}
+.color code{font:12px ui-monospace,Menlo,monospace;color:var(--muted)}
+
+/* fonts */
+.fontpick{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.fontpick .sample{font-size:26px;line-height:1.1}
+.fontpick select{min-height:40px;border:0;border-radius:10px;background:var(--chrome);padding:0 10px;font-size:14px}
+.range{display:flex;align-items:center;gap:12px}
+.range input{flex:1;accent-color:var(--terra);height:44px}
+.range output{min-width:44px;text-align:right;font-size:13px;font-weight:600;color:var(--muted)}
+
+/* add sections gallery */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:8px;padding:10px;border:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;text-align:left;font-size:13px;font-weight:600;transition:transform 200ms var(--spring),box-shadow 200ms}
+@media(hover:hover){.tile:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px var(--line2),0 10px 20px -14px var(--shadow)}}
+.thumb{height:70px;border-radius:9px;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px}
+.thumb i{display:block;height:6px;border-radius:3px;background:rgba(62,42,31,.25)}
+.thumb i.a{width:60%;height:9px;background:var(--terra)}.thumb i.b{width:80%}.thumb i.c{width:45%}
+
+/* lessons + media */
+.lesson{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.lesson .n{width:44px;height:44px;border-radius:12px;background:#F1DCC7;color:var(--terraDeep);display:grid;place-items:center;font:20px Newsreader,serif;flex:none}
+.lesson b{display:block;font-weight:600}.lesson small{color:var(--muted)}
+.media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.media figure{margin:0;border-radius:12px;overflow:hidden;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.media img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.media figcaption{font-size:12px;padding:6px 8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px;border-radius:14px;border:1.5px dashed var(--line2);color:var(--muted);font-size:13px;text-align:center}
+
+/* canvas */
+.stage{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--chrome2);background-image:radial-gradient(rgba(62,42,31,.12) 1px,transparent 1px);background-size:18px 18px}
+.crumb{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;font-size:13px;color:var(--muted)}
+.crumb b{color:var(--ink);font-weight:600}
+.viewport{flex:1;min-height:0;display:flex;justify-content:center;padding:0 24px 24px;overflow:auto}
+.device{position:relative;width:100%;max-width:1280px;height:100%;min-height:520px;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 0 0 1px var(--line2),0 30px 70px -40px var(--shadow);transition:max-width 420ms var(--spring),border-radius 420ms var(--spring)}
+.device.tablet{max-width:820px;border-radius:24px}
+.device.phone{max-width:390px;border-radius:38px;box-shadow:0 0 0 10px var(--walnut),0 30px 70px -30px var(--shadow)}
+.device iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+.zoom{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:rgba(253,245,232,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 30px -14px var(--shadow),inset 0 0 0 1px var(--line);font-size:13px;font-weight:600}
+.zoom span{padding:0 6px;color:var(--muted)}
+
+/* inspector */
+.empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:48px 24px;color:var(--muted)}
+.empty .hand{font-size:22px;color:var(--terraText)}
+.kind{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--selSoft);color:var(--sel);font-size:12px;font-weight:700}
+.tabs3{position:sticky;top:62px;z-index:2;background:var(--paper);padding:0 18px 10px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatches button{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--sel)}
+.vis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vis label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:600;cursor:pointer}
+.vis input{accent-color:var(--terra);width:18px;height:18px}
+.danger{color:#A42A16}
+
+/* toast */
+.toast{position:fixed;left:50%;top:72px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:var(--walnut);color:var(--paper);font-size:14px;font-weight:500;box-shadow:0 18px 40px -18px var(--shadow);transition:opacity 220ms,transform 360ms var(--spring);z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* modal (publish) */
+.scrim{position:fixed;inset:0;background:rgba(40,26,18,.38);display:none;align-items:center;justify-content:center;padding:20px;z-index:70}
+.scrim.on{display:flex}
+.sheet{width:min(440px,100%);padding:28px;border-radius:24px;background:var(--paper);box-shadow:0 40px 80px -30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:16px;animation:pop 360ms var(--spring)}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.sheet ul{margin:0;padding-left:20px;color:var(--body);font-size:14px}
+
+/* responsive: inspector becomes a sheet, then panel + rail move to the bottom on phones */
+.closeinsp{display:none}
+@media(max-width:1240px){
+ .work{grid-template-columns:76px 290px minmax(0,1fr)}
+ .insp{position:fixed;right:10px;top:70px;bottom:10px;width:320px;border:0;border-radius:20px;box-shadow:0 30px 60px -24px var(--shadow),inset 0 0 0 1px var(--line);transform:translateX(calc(100% + 20px));transition:transform 380ms var(--spring);z-index:30}
+ .insp.open{transform:none}
+ .closeinsp{display:inline-grid}
+}
+@media(max-width:860px){
+ .bar .status,.brand span,.pagepick small,#preview{display:none}
+ .mid,#redo{display:none}
+ .bar{gap:6px}
+ .work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ .rail{order:2;flex-direction:row;overflow-x:auto;border:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ .rail button{flex:1 0 64px}.rail .grow{display:none}
+ .panel{position:fixed;left:8px;right:8px;bottom:84px;max-height:58vh;border:0;border-radius:22px;box-shadow:0 30px 60px -20px var(--shadow),inset 0 0 0 1px var(--line);transform:translateY(calc(100% + 100px));transition:transform 380ms var(--spring);z-index:25}
+ .panel.open{transform:none}
+ .viewport{padding:0 10px 10px}
+ .insp{left:8px;right:8px;width:auto;top:auto;max-height:62vh;transform:translateY(calc(100% + 20px))}
+ .zoom{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+ <a class="brand" href="../" title="View website"><img src="../assets/logo.png" alt="Branches Bible Club"><span class="sr">Branches Bible Club</span></a>
+ <button class="pagepick" type="button" aria-label="Page: Home (English)">Home <small>· branchesbibleclub</small>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <div class="mid">
+  <div class="seg" role="group" aria-label="Preview size">
+   <button type="button" data-dev="desktop" aria-pressed="true" aria-label="Desktop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+   <button type="button" data-dev="tablet" aria-pressed="false" aria-label="Tablet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
+   <button type="button" data-dev="phone" aria-pressed="false" aria-label="Phone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
+  </div>
+  <div class="seg" role="group" aria-label="Language">
+   <button type="button" data-lang="en" aria-pressed="true">EN</button>
+   <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+  </div>
+ </div>
+ <span class="status" id="status"><i></i>All changes saved</span>
+ <button class="icon-btn" type="button" id="undo" aria-label="Undo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+ <button class="icon-btn" type="button" id="redo" aria-label="Redo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+ <a class="btn ghost" id="preview" href="../" target="_blank" rel="noopener">Preview</a>
+ <button class="btn" type="button" id="publish">Publish</button>
+ <button class="avatar" type="button" aria-label="Account: rae@biblestudy.com" title="rae@biblestudy.com">R</button>
+</header>
+
+<div class="work">
+ <!-- icon rail -->
+ <nav class="rail" role="tablist" aria-label="Tools" aria-orientation="vertical">
+  <button role="tab" aria-selected="true" aria-controls="p-sections" data-tab="sections"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Sections</button>
+  <button role="tab" aria-selected="false" aria-controls="p-add" data-tab="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
+  <button role="tab" aria-selected="false" aria-controls="p-theme" data-tab="theme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.6-1.2-2 0-3.2.8-.8 2-.8 3-.8a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/></svg>Colours</button>
+  <button role="tab" aria-selected="false" aria-controls="p-fonts" data-tab="fonts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19L9 5l5 14M6 14h6M15 19c0-2.5 1.5-4 3.5-4S21 16 21 17.5V19M21 17h-3.5"/></svg>Fonts</button>
+  <button role="tab" aria-selected="false" aria-controls="p-lessons" data-tab="lessons"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/></svg>Lessons</button>
+  <button role="tab" aria-selected="false" aria-controls="p-media" data-tab="media"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Media</button>
+  <span class="grow"></span>
+  <button role="tab" aria-selected="false" aria-controls="p-settings" data-tab="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+ </nav>
+
+ <!-- tool panel -->
+ <aside class="panel" id="panel" aria-label="Tool panel">
+  <div role="tabpanel" id="p-sections">
+   <div class="phead"><h2>Sections</h2><button class="btn ghost" type="button" data-goto="add" style="min-height:36px;padding:0 12px;font-size:13px">+ Add</button></div>
+   <div class="pbody">
+    <p class="hint">Drag to reorder. Tap the eye to hide a section without deleting it.</p>
+    <ul class="layers" id="layers"></ul>
+   </div>
+  </div>
+
+  <div role="tabpanel" id="p-add" hidden>
+   <div class="phead"><h2>Add a section</h2></div>
+   <div class="pbody">
+    <div class="group"><span class="t">Pick a layout</span>
+     <div class="tiles">
+      <button class="tile" type="button"><span class="thumb"><i class="a"></i><i class="b"></i><i class="c"></i></span>Text block</button>
+      <button class="tile" type="button"><span class="thumb" style="flex-direction:row;align-items:center;gap:8px"><span style="flex:1;display:flex;flex-direction:column;gap:5px"><i class="a" style="width:90%"></i><i class="b"></i></span><span style="width:40%;height:46px;border-radius:6px;background:var(--oat)"></span></span>Text + image</button>
+      <button class="tile" type="button"><span class="thumb" style="background:var(--walnut)"><i class="b" style="background:rgba(255,255,255,.6)"></i><i class="c" style="background:rgba(255,255,255,.4)"></i></span>Bible verse</button>
+      <button class="tile" type="button"><span class="thumb" style="flex-direction:row;gap:5px;align-items:stretch"><span style="flex:1;border-radius:5px;background:var(--paper)"></span><span style="flex:1;border-radius:5px;background:var(--paper)"></span><span style="flex:1;border-radius:5px;background:var(--paper)"></span></span>Three cards</button>
+      <button class="tile" type="button"><span class="thumb" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px"><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span></span>Photo gallery</button>
+      <button class="tile" type="button"><span class="thumb"><i class="b"></i><i class="b"></i><i class="b"></i></span>Questions (FAQ)</button>
+      <button class="tile" type="button"><span class="thumb" style="background:var(--terra)"><i class="b" style="background:rgba(255,255,255,.6)"></i><span style="width:40%;height:12px;border-radius:6px;background:#FFF6EA"></span></span>Sign-up form</button>
+      <button class="tile" type="button"><span class="thumb" style="align-items:center"><span style="width:56%;height:18px;border-radius:9px;background:var(--terra)"></span></span>Button</button>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <div role="tabpanel" id="p-theme" hidden>
+   <div class="phead"><h2>Colours</h2></div>
+   <div class="pbody">
+    <div class="group"><span class="t">Palettes</span>
+     <div class="presets" id="presets"></div>
+    </div>
+    <div class="group"><span class="t">Site colours</span>
+     <div class="colors" id="colors"></div>
+     <p class="hint">Changes show straight away in the preview. Text keeps enough contrast to stay readable.</p>
+    </div>
+   </div>
+  </div>
+
+  <div role="tabpanel" id="p-fonts" hidden>
+   <div class="phead"><h2>Fonts</h2></div>
+   <div class="pbody">
+    <div class="fontpick"><span class="t" style="font-size:12px;font-weight:700;color:var(--muted)">HEADINGS</span><span class="sample" id="s-head" style="font-family:Newsreader,serif">Rooted in His Word</span>
+     <select id="f-head" aria-label="Heading font"><option value="Newsreader">Newsreader (current)</option><option value="Georgia">Georgia</option><option value="Palatino Linotype, Palatino">Palatino</option><option value="Figtree">Figtree</option></select></div>
+    <div class="fontpick"><span class="t" style="font-size:12px;font-weight:700;color:var(--muted)">BODY TEXT</span><span class="sample" id="s-body" style="font-family:Figtree,sans-serif;font-size:17px">Every other Thursday we read, talk and pray together.</span>
+     <select id="f-body" aria-label="Body font"><option value="Figtree">Figtree (current)</option><option value="system-ui">System</option><option value="Georgia">Georgia</option></select></div>
+    <div class="fontpick"><span class="t" style="font-size:12px;font-weight:700;color:var(--muted)">HANDWRITTEN NOTES</span><span class="sample hand" id="s-hand" style="font-size:22px;color:var(--terraText)">pull up a chair ✦</span>
+     <select id="f-hand" aria-label="Handwritten font"><option value="Shantell Sans">Shantell Sans (current)</option><option value="Figtree">None (use body font)</option></select></div>
+    <div class="group"><span class="t">Text size</span>
+     <div class="range"><input type="range" id="scale" min="90" max="115" value="100" step="5" aria-label="Text size"><output id="scaleOut">100%</output></div>
+    </div>
+    <p class="hint">More fonts can be added from the self-hosted font folder, so visitors’ data never goes to Google.</p>
+   </div>
+  </div>
+
+  <div role="tabpanel" id="p-lessons" hidden>
+   <div class="phead"><h2>Lessons</h2><button class="btn" type="button" style="min-height:36px;padding:0 12px;font-size:13px">+ New lesson</button></div>
+   <div class="pbody">
+    <p class="hint">Add a lesson after each Thursday. The newest one shows first on the site.</p>
+    <div class="lesson"><span class="n">01</span><span style="flex:1"><b>The pursuit of intimacy</b><small>Song of Songs 1:1–4 · Session 1</small></span><button class="icon-btn" type="button" aria-label="Edit lesson 01"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button></div>
+    <div class="drop">Each lesson has: Scripture, what we studied, key lessons, what it teaches about God, application, reflection questions and a prayer, in English and Dutch.</div>
+   </div>
+  </div>
+
+  <div role="tabpanel" id="p-media" hidden>
+   <div class="phead"><h2>Media</h2></div>
+   <div class="pbody">
+    <div class="drop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b style="color:var(--ink)">Drop photos here</b>or click to upload. JPG, PNG or WebP.</div>
+    <div class="media">
+     <figure><img src="../assets/branches-bible-club-vrouwen-bijbelstudie.webp" alt=""><figcaption>Hero illustration</figcaption></figure>
+     <figure><img src="../assets/logo.png" alt="" style="object-fit:contain;background:var(--bg)"><figcaption>Logo</figcaption></figure>
+     <figure><img src="../assets/og-en.jpg" alt=""><figcaption>Share image (EN)</figcaption></figure>
+     <figure><img src="../assets/og-nl.jpg" alt=""><figcaption>Share image (NL)</figcaption></figure>
+    </div>
+   </div>
+  </div>
+
+  <div role="tabpanel" id="p-settings" hidden>
+   <div class="phead"><h2>Settings</h2></div>
+   <div class="pbody">
+    <div class="group"><span class="t">Site</span>
+     <label class="field">Site name<input class="input" value="Branches Bible Club"></label>
+     <label class="field">Tagline<input class="input" value="Fostering a stronger intimacy with Christ"></label>
+    </div>
+    <div class="group"><span class="t">Gatherings</span>
+     <label class="field">When<input class="input" placeholder="Every other Thursday, 19:30"></label>
+     <label class="field">Where<input class="input" placeholder="Address or ‘online’"></label>
+    </div>
+    <div class="group"><span class="t">Google &amp; sharing</span>
+     <label class="field">Search title<input class="input" value="Women's Bible Study Group, Thursdays"></label>
+     <label class="field">Search description<textarea class="input">Women's Bible study every other Thursday: read Scripture, talk and pray together over coffee and candlelight.</textarea></label>
+    </div>
+    <div class="group"><span class="t">Account</span>
+     <label class="field">Email<input class="input" type="email" value="rae@biblestudy.com" autocomplete="username"></label>
+     <button class="btn ghost" type="button">Change password</button>
+     <a class="btn ghost danger" href="index.html">Log out</a>
+    </div>
+   </div>
+  </div>
+ </aside>
+
+ <!-- canvas -->
+ <main class="stage">
+  <div class="crumb" id="crumb">Click anything on the page to edit it</div>
+  <div class="viewport"><div class="device" id="device"><iframe id="site" src="../index.html" title="Website preview"></iframe></div></div>
+  <div class="zoom" aria-label="Zoom"><button class="icon-btn" type="button" aria-label="Zoom out">−</button><span>100%</span><button class="icon-btn" type="button" aria-label="Zoom in">+</button></div>
+ </main>
+
+ <!-- inspector -->
+ <aside class="insp" id="insp" aria-label="Inspector">
+  <div id="noSel" class="empty">
+   <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>
+   <p class="hand">nothing selected</p>
+   <p>Click a heading, paragraph, button or picture in the preview to change it here.</p>
+  </div>
+  <div id="sel" hidden>
+   <div class="phead"><div style="display:flex;flex-direction:column;gap:6px"><span class="kind" id="kind">Heading</span><h2 id="selName" style="font-size:22px">Hero title</h2></div><button class="icon-btn closeinsp" type="button" id="closeInsp" aria-label="Close inspector"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <div class="tabs3"><div class="seg" role="tablist" aria-label="Inspector">
+    <button type="button" role="tab" data-it="content" aria-pressed="true">Content</button><button type="button" role="tab" data-it="style" aria-pressed="false">Style</button><button type="button" role="tab" data-it="layout" aria-pressed="false">Layout</button>
+   </div></div>
+   <div class="pbody">
+    <div data-ip="content" class="group">
+     <label class="field">Text (English)<textarea class="input" id="txt" rows="4"></textarea></label>
+     <label class="field">Text (Dutch)<textarea class="input" rows="3" placeholder="Nederlandse tekst…"></textarea></label>
+     <label class="field" id="linkF">Link<input class="input" id="href" placeholder="#kom"></label>
+     <p class="hint">Every text exists in English and Dutch. Leave Dutch empty to translate later.</p>
+    </div>
+    <div data-ip="style" class="group" hidden>
+     <span class="t">Font</span>
+     <div class="seg" id="fontSeg"><button type="button" data-ff="Newsreader, serif" aria-pressed="true">Serif</button><button type="button" data-ff="Figtree, sans-serif" aria-pressed="false">Sans</button><button type="button" data-ff="Shantell Sans, cursive" aria-pressed="false">Hand</button></div>
+     <span class="t">Size</span>
+     <div class="range"><input type="range" id="size" min="12" max="120" value="48" aria-label="Font size"><output id="sizeOut">48px</output></div>
+     <span class="t">Colour</span>
+     <div class="swatches" id="tColors"></div>
+     <span class="t">Alignment</span>
+     <div class="seg" id="alignSeg"><button type="button" data-al="left" aria-pressed="true">Left</button><button type="button" data-al="center" aria-pressed="false">Centre</button><button type="button" data-al="right" aria-pressed="false">Right</button></div>
+    </div>
+    <div data-ip="layout" class="group" hidden>
+     <span class="t">Space above</span>
+     <div class="range"><input type="range" id="mt" min="0" max="120" value="0" aria-label="Space above"><output id="mtOut">0px</output></div>
+     <span class="t">Space below</span>
+     <div class="range"><input type="range" id="mb" min="0" max="120" value="0" aria-label="Space below"><output id="mbOut">0px</output></div>
+     <span class="t">Show on</span>
+     <div class="vis"><label><input type="checkbox" checked>Desktop</label><label><input type="checkbox" checked>Tablet</label><label><input type="checkbox" checked>Phone</label></div>
+     <button class="btn ghost danger" type="button" id="hideEl">Hide this element</button>
+    </div>
+   </div>
+  </div>
+ </aside>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="pubH">
+ <div class="sheet">
+  <h2 id="pubH">Publish your changes?</h2>
+  <p style="color:var(--body)">Your edits go live on the website for everyone. You can always undo them later.</p>
+  <ul id="changes"><li>No changes yet</li></ul>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" type="button" id="cancelPub">Not yet</button><button class="btn" type="button" id="doPub">Publish now</button></div>
+ </div>
+</div>
+
+<script>
+{
+/* DESIGN PREVIEW WIRING
+   This makes the mock-up feel real: tabs, device sizes, live colour/font/text tweaks inside the preview.
+   Nothing is saved. TODO(functionality): store edits (JSON) → rebuild site → commit/publish. See portal/README.md.
+   Note: the preview needs a local web server (VS Code “Live Server”); opened as a plain file, browsers block editing inside the iframe. */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const frame=$('#site'),device=$('#device'),insp=$('#insp'),panel=$('#panel');
+const changes=new Set();
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+const dirty=what=>{changes.add(what);$('#status').innerHTML='<i style="background:var(--gold)"></i>Unpublished changes'};
+const press=(group,btn)=>group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn));
+
+/* rail tabs (on phones the panel slides up as a sheet; tapping the open tab closes it) */
+$$('.rail [role=tab]').forEach(b=>b.addEventListener('click',()=>{
+ const wasOn=b.getAttribute('aria-selected')==='true';
+ $$('.rail [role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
+ $$('.panel [role=tabpanel]').forEach(p=>p.hidden=p.id!=='p-'+b.dataset.tab);
+ panel.classList.toggle('open',!(wasOn&&panel.classList.contains('open')));
+}));
+$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>$('.rail [data-tab='+b.dataset.goto+']').click()));
+
+/* device + language */
+$$('[data-dev]').forEach(b=>b.addEventListener('click',()=>{press(b.parentElement,b);device.className='device '+b.dataset.dev}));
+$$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{press(b.parentElement,b);frame.src=b.dataset.lang==='nl'?'../nl/index.html':'../index.html';$('.pagepick').firstChild.textContent=b.dataset.lang==='nl'?'Home (NL) ':'Home '}));
+
+/* preview document helpers */
+const doc=()=>{try{return frame.contentDocument}catch(_){return null}};
+const setVar=(k,v)=>{const d=doc();if(d)d.documentElement.style.setProperty(k,v)};
+let extra;const css=()=>{const d=doc();if(!d)return null;if(!extra||extra.ownerDocument!==d){extra=d.createElement('style');d.head.appendChild(extra)}return extra};
+const fontState={head:'Newsreader',body:'Figtree',hand:'Shantell Sans',scale:100};
+const applyFonts=()=>{const s=css();if(!s)return;s.textContent=
+ `h1,h2,h3,.serif{font-family:${fontState.head},Georgia,serif!important}body{font-family:${fontState.body},system-ui,sans-serif!important;zoom:${fontState.scale/100}}.note,.hand,.hi,.btn{font-family:"${fontState.hand}",cursive!important}
+ [data-bbc-hover]{outline:2px dashed #2F6FDB!important;outline-offset:3px;cursor:pointer}[data-bbc-sel]{outline:2.5px solid #2F6FDB!important;outline-offset:3px}`};
+
+/* sections list */
+const SECTIONS=[['Header','header'],['Hero','.hero'],['Anchor verse','#vers'],['Lessons','#lessen'],['About us','#over'],['Join us','#kom'],['Privacy','#privacy'],['Footer','footer']];
+$('#layers').innerHTML=SECTIONS.map(([n,s],i)=>`<li data-s="${s}"><span class="grip" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="nm">${n}</span><button class="icon-btn" type="button" aria-label="Hide ${n}" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></li>`).join('');
+$('#layers').addEventListener('click',e=>{
+ const li=e.target.closest('li');if(!li)return;const d=doc();const el=d&&d.querySelector(li.dataset.s);
+ if(e.target.closest('.icon-btn')){const off=li.classList.toggle('off');e.target.closest('.icon-btn').setAttribute('aria-pressed',off);if(el)el.style.display=off?'none':'';dirty('Section visibility');return}
+ $$('#layers li').forEach(x=>x.classList.toggle('on',x===li));
+ if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+/* colours */
+const COLORS=[['--bg','Background','#F4DFC0'],['--paper','Cards & paper','#FDF5E8'],['--terra','Buttons & accents','#B4402A'],['--walnut','Dark sections & text','#3E2A1F'],['--gold','Highlights','#EBA53A'],['--leaf','Leaves','#5F8A3A']];
+const PRESETS=[['Oatmeal (current)',['#F4DFC0','#FDF5E8','#B4402A','#3E2A1F','#EBA53A','#5F8A3A']],['Sage morning',['#E4E9D6','#F8FAF2','#4E6B3A','#26301F','#D9A441','#5F8A3A']],['Rose evening',['#F3DCD6','#FDF4F1','#9C3B4E','#3A2228','#E0A458','#6E8B4E']]];
+$('#colors').innerHTML=COLORS.map(([k,n,v])=>`<label class="color"><input type="color" value="${v}" data-var="${k}" aria-label="${n}"><b>${n}</b><code>${v}</code></label>`).join('');
+$('#presets').innerHTML=PRESETS.map(([n,c],i)=>`<button class="preset" type="button" data-p="${i}" aria-pressed="${i===0}"><span class="sw">${c.slice(0,4).map(x=>`<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('');
+const setColor=(k,v)=>{setVar(k,v);if(k==='--walnut')setVar('--ink',v);const inp=$(`[data-var="${k}"]`);inp.value=v;inp.parentElement.querySelector('code').textContent=v.toUpperCase()};
+$('#colors').addEventListener('input',e=>{if(e.target.dataset.var){setColor(e.target.dataset.var,e.target.value);press($('#presets'),null);dirty('Colours')}});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('.preset');if(!b)return;press($('#presets'),b);PRESETS[b.dataset.p][1].forEach((v,i)=>setColor(COLORS[i][0],v));dirty('Colour palette');toast('Palette applied to the preview')});
+
+/* fonts */
+[['f-head','head','s-head'],['f-body','body','s-body'],['f-hand','hand','s-hand']].forEach(([id,k,s])=>$('#'+id).addEventListener('change',e=>{fontState[k]=e.target.value;$('#'+s).style.fontFamily=e.target.value;applyFonts();dirty('Fonts')}));
+$('#scale').addEventListener('input',e=>{fontState.scale=+e.target.value;$('#scaleOut').textContent=e.target.value+'%';applyFonts();dirty('Text size')});
+
+/* selection inside the preview */
+let selEl=null;
+const KIND=el=>/^H[1-3]$/.test(el.tagName)?'Heading':el.tagName==='IMG'?'Picture':el.matches('a.btn,button')?'Button':el.tagName==='A'?'Link':'Text';
+const editable='h1,h2,h3,p,a.btn,button.btn,img,blockquote,q,li';
+function select(el){
+ const d=doc();if(!d)return;
+ d.querySelectorAll('[data-bbc-sel]').forEach(x=>x.removeAttribute('data-bbc-sel'));
+ selEl=el;el.setAttribute('data-bbc-sel','');
+ $('#noSel').hidden=true;$('#sel').hidden=false;insp.classList.add('open');
+ const k=KIND(el);$('#kind').textContent=k;
+ const hit=SECTIONS.find(([,s])=>el.closest(s));const name=hit?hit[0]:'Page';
+ $('#selName').textContent=name+' · '+k.toLowerCase();
+ $('#crumb').innerHTML='Page <span aria-hidden="true">›</span> '+name+' <span aria-hidden="true">›</span> <b>'+k+'</b>';
+ const simple=!el.querySelector('*:not(br):not(em):not(span)');
+ const t=$('#txt');t.value=k==='Picture'?(el.alt||''):el.textContent.trim().replace(/\s+/g,' ');t.disabled=!simple&&k!=='Picture';
+ t.previousSibling.textContent=k==='Picture'?'Picture description (alt text)':'Text (English)';
+ $('#linkF').hidden=!el.matches('a');$('#href').value=el.getAttribute&&el.getAttribute('href')||'';
+ const cs=d.defaultView.getComputedStyle(el);const fs=Math.round(parseFloat(cs.fontSize));$('#size').value=fs;$('#sizeOut').textContent=fs+'px';
+ $('#mt').value=parseInt(cs.marginTop)||0;$('#mtOut').textContent=$('#mt').value+'px';$('#mb').value=parseInt(cs.marginBottom)||0;$('#mbOut').textContent=$('#mb').value+'px';
+}
+function hook(){
+ const d=doc();
+ if(!d||!d.body){$('#crumb').textContent='Open with a local server (VS Code Live Server) to click and edit the preview';return}
+ extra=null;applyFonts();
+ $$('#colors [data-var]').forEach(i=>{if(i.value.toUpperCase()!==COLORS.find(c=>c[0]===i.dataset.var)[2])setColor(i.dataset.var,i.value)});
+ d.addEventListener('mouseover',e=>{const el=e.target.closest(editable);d.querySelectorAll('[data-bbc-hover]').forEach(x=>x.removeAttribute('data-bbc-hover'));if(el&&el!==selEl)el.setAttribute('data-bbc-hover','')});
+ d.addEventListener('click',e=>{const el=e.target.closest(editable);if(e.target.closest('a,button,form'))e.preventDefault();if(el){e.preventDefault();el.removeAttribute('data-bbc-hover');select(el)}},true);
+ d.addEventListener('submit',e=>e.preventDefault(),true);
+}
+frame.addEventListener('load',hook);
+
+$('#txt').addEventListener('input',e=>{if(!selEl)return;if(selEl.tagName==='IMG')selEl.alt=e.target.value;else selEl.textContent=e.target.value;dirty('Text: '+$('#selName').textContent)});
+$('#href').addEventListener('input',e=>{if(selEl&&selEl.matches('a')){selEl.setAttribute('href',e.target.value);dirty('Link')}});
+$('#size').addEventListener('input',e=>{$('#sizeOut').textContent=e.target.value+'px';if(selEl){selEl.style.fontSize=e.target.value+'px';dirty('Text size')}});
+$('#mt').addEventListener('input',e=>{$('#mtOut').textContent=e.target.value+'px';if(selEl){selEl.style.marginTop=e.target.value+'px';dirty('Spacing')}});
+$('#mb').addEventListener('input',e=>{$('#mbOut').textContent=e.target.value+'px';if(selEl){selEl.style.marginBottom=e.target.value+'px';dirty('Spacing')}});
+$('#fontSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press($('#fontSeg'),b);if(selEl){selEl.style.fontFamily=b.dataset.ff;dirty('Font')}});
+$('#alignSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press($('#alignSeg'),b);if(selEl){selEl.style.textAlign=b.dataset.al;dirty('Alignment')}});
+const TC=['#3E2A1F','#5A4334','#9E3522','#B4402A','#EBA53A','#5F8A3A','#FDF5E8'];
+$('#tColors').innerHTML=TC.map((c,i)=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${i===0}"></button>`).join('');
+$('#tColors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press($('#tColors'),b);if(selEl){selEl.style.color=b.dataset.c;dirty('Text colour')}});
+$('#hideEl').addEventListener('click',()=>{if(selEl){selEl.style.display='none';dirty('Hidden element');toast('Hidden. Use Undo to bring it back.')}});
+$$('[data-it]').forEach(b=>b.addEventListener('click',()=>{press(b.parentElement,b);$$('[data-ip]').forEach(p=>p.hidden=p.dataset.ip!==b.dataset.it)}));
+$('#closeInsp').addEventListener('click',()=>insp.classList.remove('open'));
+
+/* undo/redo/publish — design placeholders */
+$('#undo').addEventListener('click',()=>toast('Undo will step back through your edits'));
+$('#redo').addEventListener('click',()=>toast('Redo'));
+const scrim=$('#scrim');
+$('#publish').addEventListener('click',()=>{$('#changes').innerHTML=changes.size?[...changes].map(c=>'<li>'+c.replace(/</g,'&lt;')+'</li>').join(''):'<li>No changes yet</li>';scrim.classList.add('on');$('#doPub').focus()});
+$('#cancelPub').addEventListener('click',()=>scrim.classList.remove('on'));
+scrim.addEventListener('click',e=>{if(e.target===scrim)scrim.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape'){scrim.classList.remove('on');insp.classList.remove('open')}});
+$('#doPub').addEventListener('click',()=>{scrim.classList.remove('on');changes.clear();$('#status').innerHTML='<i></i>All changes saved';toast('Design preview: publishing isn’t connected yet')});
+}
+</script>
+</body>
+</html>
