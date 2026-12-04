@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Log in · Branches Bible Club</title>
+<link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="portal.css">
+<style>
+/* LOGIN — design only. Real sign-in must be checked on a server (see README in this folder). */
+body{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
+.art{position:relative;overflow:hidden;background:var(--walnut);color:var(--paper);padding:48px;display:flex;flex-direction:column;justify-content:space-between}
+.art img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;mix-blend-mode:luminosity}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(62,42,31,.2),rgba(62,42,31,.85))}
+.art>*{position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.brand img{width:48px;height:48px;border-radius:50%;background:var(--paper)}
+.brand b{font:500 20px Newsreader,Georgia,serif}
+.art blockquote{margin:0;max-width:24ch;font:400 clamp(30px,3.4vw,44px)/1.18 Newsreader,Georgia,serif;letter-spacing:-.015em}
+.art cite{display:block;margin-top:14px;font:600 13px Figtree;letter-spacing:.09em;text-transform:uppercase;font-style:normal;color:#FFC978}
+.side{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.card{width:min(420px,100%);display:flex;flex-direction:column;gap:22px}
+.hi{font:600 22px "Shantell Sans",cursive;color:var(--terraText)}
+.card h1{font-size:clamp(38px,4vw,48px);line-height:1.04}
+.card .lead{color:var(--body);font-size:16px}
+form{display:flex;flex-direction:column;gap:16px;padding:28px;border-radius:24px;background:var(--paper);box-shadow:0 30px 60px -36px var(--shadow),inset 0 0 0 1px var(--line)}
+.pw{position:relative;display:flex}
+.pw .input{flex:1;padding-right:52px}
+.pw .icon-btn{position:absolute;right:2px;top:2px}
+.rowx{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:var(--body);font-weight:500}
+.check input{width:20px;height:20px;accent-color:var(--terra)}
+.rowx a{color:var(--terraText);font-weight:600;text-decoration:none;padding:12px 0}
+form .btn{min-height:52px;border-radius:16px;font-size:16px;box-shadow:0 4px 0 var(--terraDeep)}
+form .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--terraDeep)}
+.err{display:none;padding:12px 14px;border-radius:12px;background:#FBE4DC;color:#7A2A1A;font-size:14px;font-weight:500}
+.err.on{display:block}
+.back{align-self:center;color:var(--muted);font-size:14px;font-weight:600;text-decoration:none;padding:12px}
+.demo{font-size:12.5px;color:var(--muted);text-align:center}
+@media(max-width:860px){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+ .art{min-height:220px;padding:24px}
+ .art blockquote{font-size:26px}
+ .side{align-items:flex-start;padding-top:28px}
+}
+</style>
+</head>
+<body>
+
+<aside class="art" aria-label="Branches Bible Club">
+ <img class="photo" src="../assets/branches-bible-club-vrouwen-bijbelstudie.webp" alt="">
+ <a class="brand" href="../"><img src="../assets/logo.png" alt=""><b>Branches Bible Club</b></a>
+ <div>
+  <blockquote>“I am the vine. You are the branches.”</blockquote>
+  <cite>John 15:5 · WEB</cite>
+ </div>
+</aside>
+
+<main class="side">
+ <div class="card">
+  <div>
+   <p class="hi">welcome back ✦</p>
+   <h1>Log in to the portal</h1>
+  </div>
+  <p class="lead">Edit the text, lessons, layout, colours and fonts of the Branches Bible Club website.</p>
+
+  <form id="login" novalidate>
+   <p class="err" id="err" role="alert">That email and password don’t match. Try again.</p>
+   <label class="field">Email
+    <input class="input" id="email" type="email" autocomplete="username" inputmode="email" placeholder="rae@biblestudy.com" required>
+   </label>
+   <label class="field">Password
+    <span class="pw">
+     <input class="input" id="pw" type="password" autocomplete="current-password" required>
+     <button class="icon-btn" type="button" id="peek" aria-label="Show password" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+     </button>
+    </span>
+   </label>
+   <div class="rowx">
+    <label class="check"><input type="checkbox" checked> Keep me logged in</label>
+    <a href="#forgot">Forgot password?</a>
+   </div>
+   <button class="btn" type="submit">Log in</button>
+  </form>
+
+  <p class="demo">Design preview: “Log in” opens the editor without checking the password.</p>
+  <a class="back" href="../">← Back to the website</a>
+ </div>
+</main>
+
+<script>
+{
+ /* DESIGN ONLY — no real authentication happens here.
+    TODO(functionality): send email + password to a real auth service (see portal/README.md).
+    Never put the password in this file: anything in a GitHub Pages site is public. */
+ const f=document.getElementById('login'),err=document.getElementById('err');
+ const pw=document.getElementById('pw'),peek=document.getElementById('peek');
+ peek.addEventListener('click',()=>{const show=pw.type==='password';pw.type=show?'text':'password';peek.setAttribute('aria-pressed',show);peek.setAttribute('aria-label',show?'Hide password':'Show password')});
+ f.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!f.checkValidity()){err.textContent='Fill in your email and password.';err.classList.add('on');return}
+  err.classList.remove('on');
+  location.href='editor.html';
+ });
+}
+</script>
+</body>
+</html>

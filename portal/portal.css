@@ -1,0 +1,40 @@
+/* Branches Bible Club — portal (design only).
+   Shares the site's palette and self-hosted fonts so the portal feels like the same home.
+   Editor chrome stays quiet (paper + walnut) so the site being edited is the colourful thing on screen. */
+:root{
+--bg:#F4DFC0;--paper:#FDF5E8;--card:#FFFBF4;--oat:#EEC994;--terra:#B4402A;--terraDeep:#7A2A1A;--terraText:#9E3522;
+--gold:#EBA53A;--leaf:#5F8A3A;--walnut:#3E2A1F;--ink:#3E2A1F;--body:#5A4334;--muted:#6B5242;
+--chrome:#F7EEE1;--chrome2:#EFE3D2;--line:rgba(62,42,31,.12);--line2:rgba(62,42,31,.2);
+--sel:#2F6FDB;--selSoft:rgba(47,111,219,.12);--shadow:rgba(62,35,20,.28);
+--r:14px;--spring:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--chrome);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.015em;text-wrap:balance}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--sel);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hand{font-family:"Shantell Sans",cursive}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--terra);color:#FFF6EA;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;transition:transform 120ms ease-out,background-color 160ms}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.dark{background:var(--walnut);color:var(--paper)}
+.icon-btn{display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;transition:background-color 140ms,transform 120ms}
+.icon-btn:active{transform:scale(.94)}
+@media(hover:hover){.icon-btn:hover{background:rgba(62,42,31,.07);color:var(--ink)}}
+.icon-btn[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--line2)}
+
+/* fields */
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.input{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px;font-weight:400;color:var(--ink);transition:box-shadow 140ms}
+.input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--terra)}
+textarea.input{padding:12px 14px;min-height:88px;resize:vertical;line-height:1.45}
+.seg{display:flex;padding:3px;border-radius:11px;background:var(--chrome2);gap:2px}
+.seg button{flex:1;min-height:34px;border:0;border-radius:9px;background:transparent;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;transition:background-color 180ms var(--spring),color 180ms}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--line2)}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation:none!important}}
