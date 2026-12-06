@@ -1,36 +1,58 @@
-# Portal (design)
+# Portal
 
-The editor where Raé can change the Branches Bible Club website herself: text, sections, colours, fonts, lessons and photos.
+The editor where Raé changes the Branches Bible Club website herself: every text in English and Dutch, sections, layout, colours, fonts, lessons, photos and the Google title/description.
 
-**This folder is design only.** The screens look and feel real, but nothing is saved and the password is not checked.
+Open it from the **Log in** link in the footer, or go to `/portal/`.
 
-| File | What it is |
-|------|------------|
-| `index.html` | Login page. The footer's "Log in" link opens it. |
-| `editor.html` | Wix-style editor: top bar, tool rail, tool panel, live preview, inspector. |
-| `portal.css` | Shared portal styles (same colours and fonts as the site). |
+| File | What it does |
+|------|--------------|
+| `index.html` | Login page. Checks the password against `auth.json`. |
+| `editor.html` + `editor.js` | The editor. |
+| `lib.js` | Login, session, password hashing and the GitHub API. |
+| `portal.css` | Shared portal styles. |
+| `auth.json` | Login email, salted password hash and (after connecting) the GitHub token, locked with the password. |
 
-## Try it in VS Code
+## How it works
 
-Open the repo folder and start the **Live Server** extension, then go to `/portal/`.
-The preview has to run from a local server. Opened as a plain file, the browser blocks clicking and editing inside the preview.
+1. The editor loads the real source files, `src/site.html` and `src/lessons.json`, from GitHub. On `localhost` (VS Code Live Server) it uses your local copy instead.
+2. You click something in the preview and change it in the inspector on the right, or double-click text to type straight on the page. Every change is autosaved as a **draft on this device**. Undo/redo: the arrows, or Ctrl/⌘ Z and Shift Ctrl/⌘ Z.
+3. **Publish** commits the changed files (plus new photos in `assets/uploads/`) to GitHub in one commit.
+4. The GitHub Action in `.github/workflows/build.yml` runs `python3 build.py` and commits `index.html` and `nl/index.html`. GitHub Pages serves them about 1–2 minutes later.
 
-In the design you can already:
-- switch the preview between desktop, tablet and phone, and between EN and NL;
-- click any heading, text, button or picture in the preview and change its text, size, font, colour, alignment and spacing;
-- change the site colours, pick a palette and change the fonts and text size;
-- hide sections, and open the Publish dialog to see a list of what changed.
+Where edits are stored in `src/site.html`:
+- texts: directly in the `<span lang="nl">` / `<span lang="en">` pairs;
+- styles from the inspector: inline `style="…"` on the element;
+- hide / show per device: classes `px-hidden`, `px-hide-d|t|m`;
+- colours, fonts and size, plus the styles for added sections: `<style id="portal-theme" data-portal='{…}'>` in the head.
 
-## To build next (functionality)
+## First-time setup (once)
 
-1. **Real login.** A static GitHub Pages site can't keep a password secret, because everything in the repo is public. Never put the password in these files. Options:
-   - **Decap CMS** (free, works with GitHub Pages): log in with GitHub or Netlify Identity. Edits become commits.
-   - **Supabase Auth** or **Firebase Auth** (free tiers): email + password login, checked on their server.
-   - **Cloudflare Access** in front of `/portal/` (email one-time codes).
-2. **Save edits as data.** Store each change in a JSON file (for example `src/content.json` for texts, `src/theme.json` for colours and fonts) instead of editing the HTML directly.
-3. **Rebuild.** Teach `build.py` to read those JSON files: texts into `src/site.html`, theme values into the `:root` CSS variables, lessons from `src/lessons.json`.
-4. **Publish.** Commit the changed JSON files to GitHub (through the CMS or the GitHub API). A GitHub Action can run `python3 build.py` and deploy.
-5. **Undo / redo.** Keep a list of changes in the editor. Git history gives you older versions too.
-6. **Uploads.** Save photos to `assets/` through the same commit flow. Compress them to WebP first.
+1. **Merge this branch into `main`.** Pages then serves the portal and the Action starts building on each publish.
+2. In the repo on GitHub: **Settings → Actions → General → Workflow permissions → Read and write**. This lets the Action commit the built pages.
+3. Create a **fine-grained personal access token** on GitHub (your profile → Settings → Developer settings → Personal access tokens → Fine-grained):
+   - Repository access: only `branchesbibleclub`
+   - Permissions: **Contents: Read and write**
+   - An expiry of a year is fine. When it expires, publishing says so: just connect a new one.
+4. Log in to the portal → **Settings → Publishing → Connect GitHub**. Paste the token and type the portal password. The token is locked with the password and saved in `auth.json`. After that, publishing works on every device Raé logs in on.
 
-Account in the design: `rae@biblestudy.com`. The password was shared privately and is not stored anywhere in this repository.
+## Login security (read this)
+
+GitHub Pages can't run server code, so the login is checked in the browser:
+- `auth.json` holds a salted PBKDF2-SHA256 hash (310,000 rounds) of the password. It's public, which is fine **only because the password is long and random**. Keep it that way.
+- The GitHub token is encrypted (AES-GCM) with a key made from the password. Without the password nobody can publish.
+- Someone could open `editor.html` without logging in and play with it, but they can't publish. The token is the real key.
+
+**Forgot the password?** In the repo folder run:
+
+```sh
+python3 tools/set_password.py rae@biblestudy.com
+```
+
+Then commit and push `portal/auth.json`, log in with the new password and connect GitHub again (resetting removes the locked token).
+
+## Working on it in VS Code
+
+- Start **Live Server** in the repo folder and open `http://127.0.0.1:5500/portal/`. Locally the editor reads `src/` from your disk, but **Publish still sends to GitHub**. To test publishing safely, use Settings → Repository & branch to point at a test branch.
+- `window.__bbcEditor` in the browser console gives you the editor state (`S`), `serialize()` and `parseTpl()`.
+- Changing `build.py` labels? Mirror them in `LABELS` at the top of `editor.js`. The preview renders lessons with the same HTML as `render_lessons()` in `build.py`.
+- If you edit `src/site.html` by hand, keep the `<span lang="nl">…</span><span lang="en">…</span>` pattern. The editor relies on it to show both languages.
