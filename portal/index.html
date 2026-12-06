@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="portal.css">
 <style>
-/* LOGIN — design only. Real sign-in must be checked on a server (see README in this folder). */
+/* LOGIN — checks portal/auth.json in the browser (see portal/README.md). */
 body{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
 .art{position:relative;overflow:hidden;background:var(--walnut);color:var(--paper);padding:48px;display:flex;flex-direction:column;justify-content:space-between}
 .art img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;mix-blend-mode:luminosity}
@@ -34,6 +34,7 @@ form{display:flex;flex-direction:column;gap:16px;padding:28px;border-radius:24px
 .check input{width:20px;height:20px;accent-color:var(--terra)}
 .rowx a{color:var(--terraText);font-weight:600;text-decoration:none;padding:12px 0}
 form .btn{min-height:52px;border-radius:16px;font-size:16px;box-shadow:0 4px 0 var(--terraDeep)}
+form .btn:disabled{opacity:.7;cursor:progress}
 form .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--terraDeep)}
 .err{display:none;padding:12px 14px;border-radius:12px;background:#FBE4DC;color:#7A2A1A;font-size:14px;font-weight:500}
 .err.on{display:block}
@@ -69,7 +70,7 @@ form .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--terraDeep)}
   <form id="login" novalidate>
    <p class="err" id="err" role="alert">That email and password don’t match. Try again.</p>
    <label class="field">Email
-    <input class="input" id="email" type="email" autocomplete="username" inputmode="email" placeholder="rae@biblestudy.com" required>
+    <input class="input" id="email" type="email" autocomplete="username" inputmode="email" placeholder="you@example.com" required>
    </label>
    <label class="field">Password
     <span class="pw">
@@ -86,26 +87,34 @@ form .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--terraDeep)}
    <button class="btn" type="submit">Log in</button>
   </form>
 
-  <p class="demo">Design preview: “Log in” opens the editor without checking the password.</p>
-  <a class="back" href="../">← Back to the website</a>
+    <a class="back" href="../">← Back to the website</a>
  </div>
 </main>
 
-<script>
-{
- /* DESIGN ONLY — no real authentication happens here.
-    TODO(functionality): send email + password to a real auth service (see portal/README.md).
-    Never put the password in this file: anything in a GitHub Pages site is public. */
- const f=document.getElementById('login'),err=document.getElementById('err');
- const pw=document.getElementById('pw'),peek=document.getElementById('peek');
- peek.addEventListener('click',()=>{const show=pw.type==='password';pw.type=show?'text':'password';peek.setAttribute('aria-pressed',show);peek.setAttribute('aria-label',show?'Hide password':'Show password')});
- f.addEventListener('submit',e=>{
-  e.preventDefault();
-  if(!f.checkValidity()){err.textContent='Fill in your email and password.';err.classList.add('on');return}
-  err.classList.remove('on');
-  location.href='editor.html';
- });
-}
+<script type="module">
+import { loadAuth, checkLogin, setSession, getSession } from './lib.js';
+const f=document.getElementById('login'),err=document.getElementById('err'),btn=f.querySelector('button[type=submit]');
+const pw=document.getElementById('pw'),peek=document.getElementById('peek'),email=document.getElementById('email');
+if(getSession())location.replace('editor.html');
+try{const last=localStorage.getItem('bbc-last-email');if(last)email.value=last}catch(_){}
+peek.addEventListener('click',()=>{const show=pw.type==='password';pw.type=show?'text':'password';peek.setAttribute('aria-pressed',show);peek.setAttribute('aria-label',show?'Hide password':'Show password')});
+const say=m=>{err.textContent=m;err.classList.add('on')};
+let fails=0,auth=null;
+document.querySelector('a[href="#forgot"]').addEventListener('click',e=>{e.preventDefault();say('Ask the site owner to reset it. They run tools/set_password.py in the website folder and push the change.')});
+f.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!f.checkValidity()){say('Fill in your email and password.');(f.querySelector(':invalid')||email).focus();return}
+ err.classList.remove('on');btn.disabled=true;btn.textContent='Checking…';
+ try{
+  auth=auth||await loadAuth();
+  const res=await checkLogin(auth,email.value,pw.value);
+  if(!res){fails++;await new Promise(r=>setTimeout(r,Math.min(4000,400*2**fails)));say('That email and password don’t match. Try again.');pw.select();return}
+  setSession(res,f.querySelector('input[type=checkbox]').checked);
+  try{localStorage.setItem('bbc-last-email',res.email)}catch(_){}
+  location.replace('editor.html');
+ }catch(x){say('Couldn’t reach the login service. Check your connection, or open the portal through a web server.')}
+ finally{btn.disabled=false;btn.textContent='Log in'}
+});
 </script>
 </body>
 </html>

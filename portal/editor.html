@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="portal.css">
 <style>
-/* EDITOR — design + light preview wiring. Saving/publishing is not built yet (see portal/README.md).
+/* EDITOR — edits src/site.html + src/lessons.json in the browser and publishes them to GitHub (see portal/README.md).
    Layout: top bar · icon rail · tool panel · live canvas · inspector. */
 body{display:grid;grid-template-rows:60px minmax(0,1fr);height:100vh;overflow:hidden}
 
@@ -152,35 +152,88 @@ body{display:grid;grid-template-rows:60px minmax(0,1fr);height:100vh;overflow:hi
  .insp{left:8px;right:8px;width:auto;top:auto;max-height:62vh;transform:translateY(calc(100% + 20px))}
  .zoom{display:none}
 }
+/* ---- functional additions ---- */
+.pagename{font-weight:600;padding:0 8px;white-space:nowrap}
+.status.warn i{background:var(--gold)}.status.err i{background:#C0392B}
+.loader{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--chrome);font-weight:600;color:var(--muted)}
+.loader.off{display:none}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--terra);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 24px 10px;padding:10px 14px;border-radius:12px;background:#FFF2D6;color:#6A4A12;font-size:13.5px;box-shadow:inset 0 0 0 1px rgba(160,110,20,.25)}
+.banner button{border:0;background:transparent;color:var(--terraText);font-weight:700;cursor:pointer;min-height:32px;padding:0 6px}
+.crumb button{border:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer;padding:6px 4px;border-radius:6px}
+.crumb button:last-child{color:var(--ink);font-weight:600}
+@media(hover:hover){.crumb button:hover{background:rgba(62,42,31,.07)}}
+.layers li[draggable=true]{cursor:default}
+.layers li.drop-above{box-shadow:inset 0 3px 0 var(--sel)}
+.layers .mv{width:30px;height:36px}
+.small-btn{min-height:36px!important;padding:0 12px!important;font-size:13px!important}
+.rich{min-height:72px;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px;font-weight:400;color:var(--ink);line-height:1.45;outline:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rich:focus{box-shadow:inset 0 0 0 2px var(--terra)}
+.rich[contenteditable=false]{opacity:.55;background:transparent}
+.rich svg{display:none}
+.fmt{display:flex;gap:4px}
+.fmt button{width:36px;height:32px;border:0;border-radius:8px;background:var(--chrome2);cursor:pointer;font-weight:700}
+.fieldhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.check2{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;font-weight:500;color:var(--body);cursor:pointer}
+.check2 input{width:18px;height:18px;accent-color:var(--terra)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btnrow .btn{flex:1 1 120px}
+.thumbsel{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;background:var(--chrome2)}
+.media figure{position:relative;cursor:pointer;transition:transform 160ms var(--spring)}
+.media figure:active{transform:scale(.97)}
+.media figure.new::after{content:"new";position:absolute;top:6px;left:6px;padding:2px 8px;border-radius:999px;background:var(--gold);color:var(--walnut);font-size:11px;font-weight:700}
+.choose{padding:10px 12px;border-radius:12px;background:var(--selSoft);color:var(--sel);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.choose button{border:0;background:transparent;color:var(--sel);font-weight:700;cursor:pointer;min-height:32px}
+label.drop{cursor:pointer}
+label.drop input{position:absolute;opacity:0;width:1px;height:1px}
+label.drop:focus-within{outline:2.5px solid var(--sel);outline-offset:2px}
+.lesson .acts{display:flex}
+.lesson .acts .icon-btn{width:34px;height:34px}
+.lform{display:flex;flex-direction:column;gap:14px}
+.keyset{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.keyset .fieldhead span{font:18px Newsreader,serif;color:var(--terraText)}
+.conn{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:600}
+.conn.ok{background:#E6F0DA;color:#2F4A1C}.conn.no{background:#FBE4DC;color:#7A2A1A}
+.msg{font-size:13px;min-height:1em;color:var(--muted)}
+.msg.bad{color:#A42A16}.msg.good{color:#2F4A1C}
+.sheet .btnrow{justify-content:flex-end}
+.sheet .btnrow .btn{flex:0 0 auto}
+.sheet a{color:var(--terraText);font-weight:600}
+.custom-color{width:34px;height:34px;border:0;padding:0;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+.custom-color::-webkit-color-swatch-wrapper{padding:0}.custom-color::-webkit-color-swatch{border:0;border-radius:50%;opacity:0}
+.custom-color::-moz-color-swatch{opacity:0}
+.swatches button.reset{background:var(--card);display:grid;place-items:center;color:var(--muted);font-size:15px}
+.device{transform-origin:top center}
 </style>
 </head>
 <body>
 
+<div class="loader" id="loader"><div class="spin" aria-hidden="true"></div><p id="loaderMsg">Opening the website…</p></div>
+
 <header class="bar">
- <a class="brand" href="../" title="View website"><img src="../assets/logo.png" alt="Branches Bible Club"><span class="sr">Branches Bible Club</span></a>
- <button class="pagepick" type="button" aria-label="Page: Home (English)">Home <small>· branchesbibleclub</small>
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <a class="brand" href="../" target="_blank" rel="noopener" title="Open the live website"><img src="../assets/logo.png" alt="Branches Bible Club"><span class="sr">Branches Bible Club</span></a>
+ <span class="pagename">Home page</span>
  <div class="mid">
   <div class="seg" role="group" aria-label="Preview size">
-   <button type="button" data-dev="desktop" aria-pressed="true" aria-label="Desktop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
-   <button type="button" data-dev="tablet" aria-pressed="false" aria-label="Tablet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
-   <button type="button" data-dev="phone" aria-pressed="false" aria-label="Phone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
-  </div>
-  <div class="seg" role="group" aria-label="Language">
-   <button type="button" data-lang="en" aria-pressed="true">EN</button>
-   <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+   <button type="button" data-dev="desktop" aria-pressed="true" aria-label="Desktop" title="Desktop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+   <button type="button" data-dev="tablet" aria-pressed="false" aria-label="Tablet" title="Tablet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
+   <button type="button" data-dev="phone" aria-pressed="false" aria-label="Phone" title="Phone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
   </div>
  </div>
- <span class="status" id="status"><i></i>All changes saved</span>
- <button class="icon-btn" type="button" id="undo" aria-label="Undo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
- <button class="icon-btn" type="button" id="redo" aria-label="Redo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
- <a class="btn ghost" id="preview" href="../" target="_blank" rel="noopener">Preview</a>
+ <div class="seg" role="group" aria-label="Language" id="langSeg">
+  <button type="button" data-lang="en" aria-pressed="true">EN</button>
+  <button type="button" data-lang="nl" aria-pressed="false">NL</button>
+ </div>
+ <span class="status" id="status"><i></i><span>Loading…</span></span>
+ <button class="icon-btn" type="button" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+ <button class="icon-btn" type="button" id="redo" aria-label="Redo" title="Redo (Shift Ctrl/⌘ Z)" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+ <button class="btn ghost" type="button" id="preview" title="Open your draft in a new tab">Preview</button>
  <button class="btn" type="button" id="publish">Publish</button>
- <button class="avatar" type="button" aria-label="Account: rae@biblestudy.com" title="rae@biblestudy.com">R</button>
+ <button class="avatar" type="button" id="avatar" aria-label="Account settings">R</button>
 </header>
 
 <div class="work">
- <!-- icon rail -->
  <nav class="rail" role="tablist" aria-label="Tools" aria-orientation="vertical">
   <button role="tab" aria-selected="true" aria-controls="p-sections" data-tab="sections"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Sections</button>
   <button role="tab" aria-selected="false" aria-controls="p-add" data-tab="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
@@ -192,153 +245,202 @@ body{display:grid;grid-template-rows:60px minmax(0,1fr);height:100vh;overflow:hi
   <button role="tab" aria-selected="false" aria-controls="p-settings" data-tab="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
  </nav>
 
- <!-- tool panel -->
  <aside class="panel" id="panel" aria-label="Tool panel">
   <div role="tabpanel" id="p-sections">
-   <div class="phead"><h2>Sections</h2><button class="btn ghost" type="button" data-goto="add" style="min-height:36px;padding:0 12px;font-size:13px">+ Add</button></div>
+   <div class="phead"><h2>Sections</h2><button class="btn ghost small-btn" type="button" data-goto="add">+ Add</button></div>
    <div class="pbody">
-    <p class="hint">Drag to reorder. Tap the eye to hide a section without deleting it.</p>
+    <p class="hint">Drag or use the arrows to reorder. The eye hides a section without deleting it.</p>
     <ul class="layers" id="layers"></ul>
+    <div class="group" id="hiddenGroup" hidden><span class="t">Hidden on the page</span><ul class="layers" id="hiddenList"></ul></div>
    </div>
   </div>
 
   <div role="tabpanel" id="p-add" hidden>
    <div class="phead"><h2>Add a section</h2></div>
    <div class="pbody">
-    <div class="group"><span class="t">Pick a layout</span>
-     <div class="tiles">
-      <button class="tile" type="button"><span class="thumb"><i class="a"></i><i class="b"></i><i class="c"></i></span>Text block</button>
-      <button class="tile" type="button"><span class="thumb" style="flex-direction:row;align-items:center;gap:8px"><span style="flex:1;display:flex;flex-direction:column;gap:5px"><i class="a" style="width:90%"></i><i class="b"></i></span><span style="width:40%;height:46px;border-radius:6px;background:var(--oat)"></span></span>Text + image</button>
-      <button class="tile" type="button"><span class="thumb" style="background:var(--walnut)"><i class="b" style="background:rgba(255,255,255,.6)"></i><i class="c" style="background:rgba(255,255,255,.4)"></i></span>Bible verse</button>
-      <button class="tile" type="button"><span class="thumb" style="flex-direction:row;gap:5px;align-items:stretch"><span style="flex:1;border-radius:5px;background:var(--paper)"></span><span style="flex:1;border-radius:5px;background:var(--paper)"></span><span style="flex:1;border-radius:5px;background:var(--paper)"></span></span>Three cards</button>
-      <button class="tile" type="button"><span class="thumb" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px"><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span></span>Photo gallery</button>
-      <button class="tile" type="button"><span class="thumb"><i class="b"></i><i class="b"></i><i class="b"></i></span>Questions (FAQ)</button>
-      <button class="tile" type="button"><span class="thumb" style="background:var(--terra)"><i class="b" style="background:rgba(255,255,255,.6)"></i><span style="width:40%;height:12px;border-radius:6px;background:#FFF6EA"></span></span>Sign-up form</button>
-      <button class="tile" type="button"><span class="thumb" style="align-items:center"><span style="width:56%;height:18px;border-radius:9px;background:var(--terra)"></span></span>Button</button>
-     </div>
+    <p class="hint" id="addWhere">New sections go at the end of the page. Select a section first to add it right below.</p>
+    <div class="tiles">
+     <button class="tile" type="button" data-snip="text"><span class="thumb"><i class="a"></i><i class="b"></i><i class="c"></i></span>Text block</button>
+     <button class="tile" type="button" data-snip="split"><span class="thumb" style="flex-direction:row;align-items:center;gap:8px"><span style="flex:1;display:flex;flex-direction:column;gap:5px"><i class="a" style="width:90%"></i><i class="b"></i></span><span style="width:40%;height:46px;border-radius:6px;background:var(--oat)"></span></span>Text + image</button>
+     <button class="tile" type="button" data-snip="verse"><span class="thumb" style="background:var(--walnut)"><i class="b" style="background:rgba(255,255,255,.6)"></i><i class="c" style="background:rgba(255,255,255,.4)"></i></span>Bible verse</button>
+     <button class="tile" type="button" data-snip="cards"><span class="thumb" style="flex-direction:row;gap:5px;align-items:stretch"><span style="flex:1;border-radius:5px;background:var(--paper)"></span><span style="flex:1;border-radius:5px;background:var(--paper)"></span><span style="flex:1;border-radius:5px;background:var(--paper)"></span></span>Three cards</button>
+     <button class="tile" type="button" data-snip="gallery"><span class="thumb" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px"><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span><span style="background:var(--oat);border-radius:4px"></span><span style="background:#D5E2AE;border-radius:4px"></span></span>Photo gallery</button>
+     <button class="tile" type="button" data-snip="faq"><span class="thumb"><i class="b"></i><i class="b"></i><i class="b"></i></span>Questions (FAQ)</button>
+     <button class="tile" type="button" data-snip="cta"><span class="thumb" style="background:var(--terra)"><i class="b" style="background:rgba(255,255,255,.6)"></i><span style="width:40%;height:12px;border-radius:6px;background:#FFF6EA"></span></span>Call to action</button>
+     <button class="tile" type="button" data-snip="button"><span class="thumb" style="align-items:center"><span style="width:56%;height:18px;border-radius:9px;background:var(--terra)"></span></span>Button</button>
     </div>
    </div>
   </div>
 
   <div role="tabpanel" id="p-theme" hidden>
-   <div class="phead"><h2>Colours</h2></div>
+   <div class="phead"><h2>Colours</h2><button class="btn ghost small-btn" type="button" id="resetColors">Reset</button></div>
    <div class="pbody">
-    <div class="group"><span class="t">Palettes</span>
-     <div class="presets" id="presets"></div>
-    </div>
-    <div class="group"><span class="t">Site colours</span>
-     <div class="colors" id="colors"></div>
-     <p class="hint">Changes show straight away in the preview. Text keeps enough contrast to stay readable.</p>
-    </div>
+    <div class="group"><span class="t">Palettes</span><div class="presets" id="presets"></div></div>
+    <div class="group"><span class="t">Site colours</span><div class="colors" id="colors"></div>
+     <p class="hint">Changes show straight away. Check that text stays easy to read on its background.</p></div>
    </div>
   </div>
 
   <div role="tabpanel" id="p-fonts" hidden>
-   <div class="phead"><h2>Fonts</h2></div>
+   <div class="phead"><h2>Fonts</h2><button class="btn ghost small-btn" type="button" id="resetFonts">Reset</button></div>
    <div class="pbody">
-    <div class="fontpick"><span class="t" style="font-size:12px;font-weight:700;color:var(--muted)">HEADINGS</span><span class="sample" id="s-head" style="font-family:Newsreader,serif">Rooted in His Word</span>
-     <select id="f-head" aria-label="Heading font"><option value="Newsreader">Newsreader (current)</option><option value="Georgia">Georgia</option><option value="Palatino Linotype, Palatino">Palatino</option><option value="Figtree">Figtree</option></select></div>
-    <div class="fontpick"><span class="t" style="font-size:12px;font-weight:700;color:var(--muted)">BODY TEXT</span><span class="sample" id="s-body" style="font-family:Figtree,sans-serif;font-size:17px">Every other Thursday we read, talk and pray together.</span>
-     <select id="f-body" aria-label="Body font"><option value="Figtree">Figtree (current)</option><option value="system-ui">System</option><option value="Georgia">Georgia</option></select></div>
-    <div class="fontpick"><span class="t" style="font-size:12px;font-weight:700;color:var(--muted)">HANDWRITTEN NOTES</span><span class="sample hand" id="s-hand" style="font-size:22px;color:var(--terraText)">pull up a chair ✦</span>
-     <select id="f-hand" aria-label="Handwritten font"><option value="Shantell Sans">Shantell Sans (current)</option><option value="Figtree">None (use body font)</option></select></div>
-    <div class="group"><span class="t">Text size</span>
-     <div class="range"><input type="range" id="scale" min="90" max="115" value="100" step="5" aria-label="Text size"><output id="scaleOut">100%</output></div>
-    </div>
-    <p class="hint">More fonts can be added from the self-hosted font folder, so visitors’ data never goes to Google.</p>
+    <div class="fontpick"><span style="font-size:12px;font-weight:700;color:var(--muted)">HEADINGS</span><span class="sample" id="s-head" style="font-family:Newsreader,serif">Rooted in His Word</span>
+     <select id="f-head" aria-label="Heading font"><option value="Newsreader">Newsreader (original)</option><option value="Georgia">Georgia</option><option value="Palatino Linotype">Palatino</option><option value="Figtree">Figtree</option><option value="Shantell Sans">Shantell Sans</option></select></div>
+    <div class="fontpick"><span style="font-size:12px;font-weight:700;color:var(--muted)">BODY TEXT</span><span class="sample" id="s-body" style="font-family:Figtree,sans-serif;font-size:17px">Every other Thursday we read, talk and pray together.</span>
+     <select id="f-body" aria-label="Body font"><option value="Figtree">Figtree (original)</option><option value="system-ui">System font</option><option value="Georgia">Georgia</option><option value="Newsreader">Newsreader</option></select></div>
+    <div class="fontpick"><span style="font-size:12px;font-weight:700;color:var(--muted)">HANDWRITTEN NOTES &amp; BUTTONS</span><span class="sample hand" id="s-hand" style="font-size:22px;color:var(--terraText)">pull up a chair ✦</span>
+     <select id="f-hand" aria-label="Handwritten font"><option value="Shantell Sans">Shantell Sans (original)</option><option value="Figtree">Figtree</option><option value="Newsreader">Newsreader</option></select></div>
+    <div class="group"><span class="t">Overall size</span>
+     <div class="range"><input type="range" id="scale" min="85" max="120" value="100" step="5" aria-label="Overall size"><output id="scaleOut">100%</output></div></div>
    </div>
   </div>
 
   <div role="tabpanel" id="p-lessons" hidden>
-   <div class="phead"><h2>Lessons</h2><button class="btn" type="button" style="min-height:36px;padding:0 12px;font-size:13px">+ New lesson</button></div>
-   <div class="pbody">
-    <p class="hint">Add a lesson after each Thursday. The newest one shows first on the site.</p>
-    <div class="lesson"><span class="n">01</span><span style="flex:1"><b>The pursuit of intimacy</b><small>Song of Songs 1:1–4 · Session 1</small></span><button class="icon-btn" type="button" aria-label="Edit lesson 01"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button></div>
-    <div class="drop">Each lesson has: Scripture, what we studied, key lessons, what it teaches about God, application, reflection questions and a prayer, in English and Dutch.</div>
+   <div id="lessonList">
+    <div class="phead"><h2>Lessons</h2><button class="btn small-btn" type="button" id="newLesson">+ New lesson</button></div>
+    <div class="pbody"><p class="hint">Add a lesson after each Thursday. The top one shows first on the site.</p><div id="lessons" style="display:flex;flex-direction:column;gap:8px"></div></div>
+   </div>
+   <div id="lessonEdit" hidden>
+    <div class="phead"><button class="icon-btn" type="button" id="lessonBack" aria-label="Back to all lessons"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 style="flex:1">Edit lesson</h2></div>
+    <div class="pbody lform" id="lform"></div>
    </div>
   </div>
 
   <div role="tabpanel" id="p-media" hidden>
    <div class="phead"><h2>Media</h2></div>
    <div class="pbody">
-    <div class="drop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b style="color:var(--ink)">Drop photos here</b>or click to upload. JPG, PNG or WebP.</div>
-    <div class="media">
-     <figure><img src="../assets/branches-bible-club-vrouwen-bijbelstudie.webp" alt=""><figcaption>Hero illustration</figcaption></figure>
-     <figure><img src="../assets/logo.png" alt="" style="object-fit:contain;background:var(--bg)"><figcaption>Logo</figcaption></figure>
-     <figure><img src="../assets/og-en.jpg" alt=""><figcaption>Share image (EN)</figcaption></figure>
-     <figure><img src="../assets/og-nl.jpg" alt=""><figcaption>Share image (NL)</figcaption></figure>
-    </div>
+    <div class="choose" id="chooseBar" hidden><span>Tap a picture to use it</span><button type="button" id="chooseCancel">Cancel</button></div>
+    <label class="drop" id="drop"><input type="file" id="upload" accept="image/*" multiple><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b style="color:var(--ink)">Upload photos</b>Drop them here or tap to choose. They’re resized and saved as WebP.</label>
+    <div class="media" id="media"></div>
    </div>
   </div>
 
   <div role="tabpanel" id="p-settings" hidden>
    <div class="phead"><h2>Settings</h2></div>
    <div class="pbody">
-    <div class="group"><span class="t">Site</span>
-     <label class="field">Site name<input class="input" value="Branches Bible Club"></label>
-     <label class="field">Tagline<input class="input" value="Fostering a stronger intimacy with Christ"></label>
-    </div>
-    <div class="group"><span class="t">Gatherings</span>
-     <label class="field">When<input class="input" placeholder="Every other Thursday, 19:30"></label>
-     <label class="field">Where<input class="input" placeholder="Address or ‘online’"></label>
-    </div>
     <div class="group"><span class="t">Google &amp; sharing</span>
-     <label class="field">Search title<input class="input" value="Women's Bible Study Group, Thursdays"></label>
-     <label class="field">Search description<textarea class="input">Women's Bible study every other Thursday: read Scripture, talk and pray together over coffee and candlelight.</textarea></label>
+     <label class="field">Page title (English)<input class="input" id="seoTitleEn"></label>
+     <label class="field">Page title (Dutch)<input class="input" id="seoTitleNl"></label>
+     <label class="field">Description (English)<textarea class="input" id="seoDescEn"></textarea></label>
+     <label class="field">Description (Dutch)<textarea class="input" id="seoDescNl"></textarea></label>
+    </div>
+    <div class="group"><span class="t">Sign-up form</span>
+     <label class="field">Form service URL<input class="input" id="formUrl" placeholder="https://formspree.io/f/…" inputmode="url"></label>
+     <p class="hint">Where sign-ups are sent, for example a free Formspree form. Empty means the form shows a “not live yet” note.</p>
+    </div>
+    <div class="group"><span class="t">Publishing (GitHub)</span>
+     <div class="conn no" id="connState">Not connected</div>
+     <div id="connForm" class="group">
+      <label class="field">GitHub access token<input class="input" id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+      <label class="field">Your portal password<input class="input" id="ghPw" type="password" autocomplete="current-password"></label>
+      <button class="btn dark" type="button" id="connect">Connect GitHub</button>
+      <p class="hint">Create a fine-grained token on GitHub (Settings → Developer settings) for only the <b id="repoName">branchesbibleclub</b> repository, with <b>Contents: Read and write</b>. It’s stored locked with your password.</p>
+     </div>
+     <button class="btn ghost" type="button" id="disconnect" hidden>Disconnect GitHub</button>
+     <details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Repository &amp; branch</summary>
+      <div class="group" style="margin-top:8px">
+       <label class="field">Owner<input class="input" id="cfgOwner"></label>
+       <label class="field">Repository<input class="input" id="cfgRepo"></label>
+       <label class="field">Branch<input class="input" id="cfgBranch"></label>
+       <button class="btn ghost" type="button" id="cfgSave">Save and reload</button>
+      </div>
+     </details>
+     <p class="msg" id="connMsg" role="status"></p>
     </div>
     <div class="group"><span class="t">Account</span>
-     <label class="field">Email<input class="input" type="email" value="rae@biblestudy.com" autocomplete="username"></label>
-     <button class="btn ghost" type="button">Change password</button>
-     <a class="btn ghost danger" href="index.html">Log out</a>
+     <label class="field">Email<input class="input" id="accEmail" type="email" readonly></label>
+     <details><summary class="btn ghost" style="list-style:none">Change password</summary>
+      <div class="group" style="margin-top:10px">
+       <label class="field">Current password<input class="input" id="pwOld" type="password" autocomplete="current-password"></label>
+       <label class="field">New password (12+ characters)<input class="input" id="pwNew" type="password" autocomplete="new-password" minlength="12"></label>
+       <label class="field">Repeat new password<input class="input" id="pwNew2" type="password" autocomplete="new-password"></label>
+       <button class="btn dark" type="button" id="pwSave">Save new password</button>
+       <p class="msg" id="pwMsg" role="status"></p>
+      </div>
+     </details>
+     <button class="btn ghost danger" type="button" id="logout">Log out</button>
     </div>
    </div>
   </div>
  </aside>
 
- <!-- canvas -->
  <main class="stage">
-  <div class="crumb" id="crumb">Click anything on the page to edit it</div>
-  <div class="viewport"><div class="device" id="device"><iframe id="site" src="../index.html" title="Website preview"></iframe></div></div>
-  <div class="zoom" aria-label="Zoom"><button class="icon-btn" type="button" aria-label="Zoom out">−</button><span>100%</span><button class="icon-btn" type="button" aria-label="Zoom in">+</button></div>
+  <div class="crumb" id="crumb">Click anything on the page to edit it. Double-click text to type on the page.</div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="viewport" id="viewport"><div class="device" id="device"><iframe id="site" title="Website preview"></iframe></div></div>
+  <div class="zoom" aria-label="Zoom"><button class="icon-btn" type="button" id="zoomOut" aria-label="Zoom out">−</button><span id="zoomVal">100%</span><button class="icon-btn" type="button" id="zoomIn" aria-label="Zoom in">+</button></div>
  </main>
 
- <!-- inspector -->
  <aside class="insp" id="insp" aria-label="Inspector">
   <div id="noSel" class="empty">
    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>
    <p class="hand">nothing selected</p>
-   <p>Click a heading, paragraph, button or picture in the preview to change it here.</p>
+   <p>Click a heading, text, button, picture or section in the preview to change it here.</p>
   </div>
   <div id="sel" hidden>
-   <div class="phead"><div style="display:flex;flex-direction:column;gap:6px"><span class="kind" id="kind">Heading</span><h2 id="selName" style="font-size:22px">Hero title</h2></div><button class="icon-btn closeinsp" type="button" id="closeInsp" aria-label="Close inspector"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <div class="phead"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="kind" id="kind">Heading</span><h2 id="selName" style="font-size:22px">…</h2></div><button class="icon-btn closeinsp" type="button" id="closeInsp" aria-label="Close inspector"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
    <div class="tabs3"><div class="seg" role="tablist" aria-label="Inspector">
     <button type="button" role="tab" data-it="content" aria-pressed="true">Content</button><button type="button" role="tab" data-it="style" aria-pressed="false">Style</button><button type="button" role="tab" data-it="layout" aria-pressed="false">Layout</button>
    </div></div>
    <div class="pbody">
     <div data-ip="content" class="group">
-     <label class="field">Text (English)<textarea class="input" id="txt" rows="4"></textarea></label>
-     <label class="field">Text (Dutch)<textarea class="input" rows="3" placeholder="Nederlandse tekst…"></textarea></label>
-     <label class="field" id="linkF">Link<input class="input" id="href" placeholder="#kom"></label>
-     <p class="hint">Every text exists in English and Dutch. Leave Dutch empty to translate later.</p>
+     <div id="cText" class="group">
+      <div class="fieldhead"><span>English</span><span class="fmt"><button type="button" data-fmt="bold" aria-label="Bold" title="Bold">B</button><button type="button" data-fmt="italic" aria-label="Italic" title="Italic" style="font-style:italic;font-family:Newsreader,serif">I</button></span></div>
+      <div class="rich" id="fEn" contenteditable="true" role="textbox" aria-multiline="true" aria-label="English text"></div>
+      <div class="fieldhead"><span>Dutch</span></div>
+      <div class="rich" id="fNl" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Dutch text"></div>
+      <p class="hint" id="textHint"></p>
+      <button class="btn ghost" type="button" id="editOnPage">Type on the page</button>
+     </div>
+     <div id="cLink" class="group">
+      <label class="field">Link goes to<input class="input" id="href" placeholder="#kom or https://…"></label>
+      <label class="check2"><input type="checkbox" id="newTab">Open in a new tab</label>
+     </div>
+     <div id="cImg" class="group">
+      <img class="thumbsel" id="imgThumb" alt="">
+      <button class="btn dark" type="button" id="replaceImg">Replace picture</button>
+      <label class="field">Description for screen readers<textarea class="input" id="alt" rows="2"></textarea></label>
+      <p class="hint" id="altHint"></p>
+     </div>
+     <div id="cBox" class="group">
+      <p class="hint">This is a container. Click a text or picture inside it to edit the words, or use Style and Layout to change it as a whole.</p>
+      <button class="btn ghost" type="button" id="addBelow">Add a section below</button>
+     </div>
     </div>
     <div data-ip="style" class="group" hidden>
-     <span class="t">Font</span>
-     <div class="seg" id="fontSeg"><button type="button" data-ff="Newsreader, serif" aria-pressed="true">Serif</button><button type="button" data-ff="Figtree, sans-serif" aria-pressed="false">Sans</button><button type="button" data-ff="Shantell Sans, cursive" aria-pressed="false">Hand</button></div>
-     <span class="t">Size</span>
-     <div class="range"><input type="range" id="size" min="12" max="120" value="48" aria-label="Font size"><output id="sizeOut">48px</output></div>
-     <span class="t">Colour</span>
-     <div class="swatches" id="tColors"></div>
-     <span class="t">Alignment</span>
-     <div class="seg" id="alignSeg"><button type="button" data-al="left" aria-pressed="true">Left</button><button type="button" data-al="center" aria-pressed="false">Centre</button><button type="button" data-al="right" aria-pressed="false">Right</button></div>
+     <div id="sText" class="group">
+      <span class="t">Font</span>
+      <div class="seg" id="fontSeg"><button type="button" data-ff="" aria-pressed="true">Default</button><button type="button" data-ff="Newsreader, Georgia, serif" aria-pressed="false">Serif</button><button type="button" data-ff="Figtree, sans-serif" aria-pressed="false">Sans</button><button type="button" data-ff="'Shantell Sans', cursive" aria-pressed="false">Hand</button></div>
+      <span class="t">Size</span>
+      <div class="range"><input type="range" id="size" min="12" max="120" value="48" aria-label="Font size"><output id="sizeOut">48px</output></div>
+      <span class="t">Text colour</span>
+      <div class="swatches" id="tColors"></div>
+      <span class="t">Alignment</span>
+      <div class="seg" id="alignSeg"><button type="button" data-al="" aria-pressed="true">Auto</button><button type="button" data-al="left" aria-pressed="false">Left</button><button type="button" data-al="center" aria-pressed="false">Centre</button><button type="button" data-al="right" aria-pressed="false">Right</button></div>
+     </div>
+     <div id="sImg" class="group">
+      <span class="t">Width</span>
+      <div class="range"><input type="range" id="imgW" min="20" max="100" value="100" aria-label="Picture width"><output id="imgWOut">100%</output></div>
+      <span class="t">Rounded corners</span>
+      <div class="range"><input type="range" id="imgR" min="0" max="60" value="0" aria-label="Corner radius"><output id="imgROut">0px</output></div>
+     </div>
+     <span class="t">Background</span>
+     <div class="swatches" id="bgColors"></div>
+     <button class="btn ghost" type="button" id="clearStyle">Reset style</button>
     </div>
     <div data-ip="layout" class="group" hidden>
      <span class="t">Space above</span>
-     <div class="range"><input type="range" id="mt" min="0" max="120" value="0" aria-label="Space above"><output id="mtOut">0px</output></div>
+     <div class="range"><input type="range" id="mt" min="0" max="160" value="0" aria-label="Space above"><output id="mtOut">0px</output></div>
      <span class="t">Space below</span>
-     <div class="range"><input type="range" id="mb" min="0" max="120" value="0" aria-label="Space below"><output id="mbOut">0px</output></div>
+     <div class="range"><input type="range" id="mb" min="0" max="160" value="0" aria-label="Space below"><output id="mbOut">0px</output></div>
+     <span class="t">Inner space</span>
+     <div class="range"><input type="range" id="pd" min="0" max="160" value="0" aria-label="Inner space"><output id="pdOut">auto</output></div>
      <span class="t">Show on</span>
-     <div class="vis"><label><input type="checkbox" checked>Desktop</label><label><input type="checkbox" checked>Tablet</label><label><input type="checkbox" checked>Phone</label></div>
-     <button class="btn ghost danger" type="button" id="hideEl">Hide this element</button>
+     <div class="vis"><label><input type="checkbox" data-vis="d" checked>Desktop</label><label><input type="checkbox" data-vis="t" checked>Tablet</label><label><input type="checkbox" data-vis="m" checked>Phone</label></div>
+     <span class="t">Arrange</span>
+     <div class="btnrow"><button class="btn ghost" type="button" id="moveUp">↑ Move up</button><button class="btn ghost" type="button" id="moveDown">↓ Move down</button></div>
+     <div class="btnrow"><button class="btn ghost" type="button" id="dupEl">Duplicate</button><button class="btn ghost" type="button" id="hideEl">Hide</button></div>
+     <button class="btn ghost danger" type="button" id="delEl">Delete</button>
     </div>
    </div>
   </div>
@@ -346,128 +448,14 @@ body{display:grid;grid-template-rows:60px minmax(0,1fr);height:100vh;overflow:hi
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="pubH">
- <div class="sheet">
-  <h2 id="pubH">Publish your changes?</h2>
-  <p style="color:var(--body)">Your edits go live on the website for everyone. You can always undo them later.</p>
-  <ul id="changes"><li>No changes yet</li></ul>
-  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" type="button" id="cancelPub">Not yet</button><button class="btn" type="button" id="doPub">Publish now</button></div>
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="dlgH">
+ <div class="sheet" id="sheet">
+  <h2 id="dlgH">…</h2>
+  <div id="dlgBody"></div>
+  <div class="btnrow" id="dlgBtns"></div>
  </div>
 </div>
 
-<script>
-{
-/* DESIGN PREVIEW WIRING
-   This makes the mock-up feel real: tabs, device sizes, live colour/font/text tweaks inside the preview.
-   Nothing is saved. TODO(functionality): store edits (JSON) → rebuild site → commit/publish. See portal/README.md.
-   Note: the preview needs a local web server (VS Code “Live Server”); opened as a plain file, browsers block editing inside the iframe. */
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const frame=$('#site'),device=$('#device'),insp=$('#insp'),panel=$('#panel');
-const changes=new Set();
-let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
-const dirty=what=>{changes.add(what);$('#status').innerHTML='<i style="background:var(--gold)"></i>Unpublished changes'};
-const press=(group,btn)=>group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn));
-
-/* rail tabs (on phones the panel slides up as a sheet; tapping the open tab closes it) */
-$$('.rail [role=tab]').forEach(b=>b.addEventListener('click',()=>{
- const wasOn=b.getAttribute('aria-selected')==='true';
- $$('.rail [role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
- $$('.panel [role=tabpanel]').forEach(p=>p.hidden=p.id!=='p-'+b.dataset.tab);
- panel.classList.toggle('open',!(wasOn&&panel.classList.contains('open')));
-}));
-$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>$('.rail [data-tab='+b.dataset.goto+']').click()));
-
-/* device + language */
-$$('[data-dev]').forEach(b=>b.addEventListener('click',()=>{press(b.parentElement,b);device.className='device '+b.dataset.dev}));
-$$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{press(b.parentElement,b);frame.src=b.dataset.lang==='nl'?'../nl/index.html':'../index.html';$('.pagepick').firstChild.textContent=b.dataset.lang==='nl'?'Home (NL) ':'Home '}));
-
-/* preview document helpers */
-const doc=()=>{try{return frame.contentDocument}catch(_){return null}};
-const setVar=(k,v)=>{const d=doc();if(d)d.documentElement.style.setProperty(k,v)};
-let extra;const css=()=>{const d=doc();if(!d)return null;if(!extra||extra.ownerDocument!==d){extra=d.createElement('style');d.head.appendChild(extra)}return extra};
-const fontState={head:'Newsreader',body:'Figtree',hand:'Shantell Sans',scale:100};
-const applyFonts=()=>{const s=css();if(!s)return;s.textContent=
- `h1,h2,h3,.serif{font-family:${fontState.head},Georgia,serif!important}body{font-family:${fontState.body},system-ui,sans-serif!important;zoom:${fontState.scale/100}}.note,.hand,.hi,.btn{font-family:"${fontState.hand}",cursive!important}
- [data-bbc-hover]{outline:2px dashed #2F6FDB!important;outline-offset:3px;cursor:pointer}[data-bbc-sel]{outline:2.5px solid #2F6FDB!important;outline-offset:3px}`};
-
-/* sections list */
-const SECTIONS=[['Header','header'],['Hero','.hero'],['Anchor verse','#vers'],['Lessons','#lessen'],['About us','#over'],['Join us','#kom'],['Privacy','#privacy'],['Footer','footer']];
-$('#layers').innerHTML=SECTIONS.map(([n,s],i)=>`<li data-s="${s}"><span class="grip" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="nm">${n}</span><button class="icon-btn" type="button" aria-label="Hide ${n}" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></li>`).join('');
-$('#layers').addEventListener('click',e=>{
- const li=e.target.closest('li');if(!li)return;const d=doc();const el=d&&d.querySelector(li.dataset.s);
- if(e.target.closest('.icon-btn')){const off=li.classList.toggle('off');e.target.closest('.icon-btn').setAttribute('aria-pressed',off);if(el)el.style.display=off?'none':'';dirty('Section visibility');return}
- $$('#layers li').forEach(x=>x.classList.toggle('on',x===li));
- if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
-});
-
-/* colours */
-const COLORS=[['--bg','Background','#F4DFC0'],['--paper','Cards & paper','#FDF5E8'],['--terra','Buttons & accents','#B4402A'],['--walnut','Dark sections & text','#3E2A1F'],['--gold','Highlights','#EBA53A'],['--leaf','Leaves','#5F8A3A']];
-const PRESETS=[['Oatmeal (current)',['#F4DFC0','#FDF5E8','#B4402A','#3E2A1F','#EBA53A','#5F8A3A']],['Sage morning',['#E4E9D6','#F8FAF2','#4E6B3A','#26301F','#D9A441','#5F8A3A']],['Rose evening',['#F3DCD6','#FDF4F1','#9C3B4E','#3A2228','#E0A458','#6E8B4E']]];
-$('#colors').innerHTML=COLORS.map(([k,n,v])=>`<label class="color"><input type="color" value="${v}" data-var="${k}" aria-label="${n}"><b>${n}</b><code>${v}</code></label>`).join('');
-$('#presets').innerHTML=PRESETS.map(([n,c],i)=>`<button class="preset" type="button" data-p="${i}" aria-pressed="${i===0}"><span class="sw">${c.slice(0,4).map(x=>`<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('');
-const setColor=(k,v)=>{setVar(k,v);if(k==='--walnut')setVar('--ink',v);const inp=$(`[data-var="${k}"]`);inp.value=v;inp.parentElement.querySelector('code').textContent=v.toUpperCase()};
-$('#colors').addEventListener('input',e=>{if(e.target.dataset.var){setColor(e.target.dataset.var,e.target.value);press($('#presets'),null);dirty('Colours')}});
-$('#presets').addEventListener('click',e=>{const b=e.target.closest('.preset');if(!b)return;press($('#presets'),b);PRESETS[b.dataset.p][1].forEach((v,i)=>setColor(COLORS[i][0],v));dirty('Colour palette');toast('Palette applied to the preview')});
-
-/* fonts */
-[['f-head','head','s-head'],['f-body','body','s-body'],['f-hand','hand','s-hand']].forEach(([id,k,s])=>$('#'+id).addEventListener('change',e=>{fontState[k]=e.target.value;$('#'+s).style.fontFamily=e.target.value;applyFonts();dirty('Fonts')}));
-$('#scale').addEventListener('input',e=>{fontState.scale=+e.target.value;$('#scaleOut').textContent=e.target.value+'%';applyFonts();dirty('Text size')});
-
-/* selection inside the preview */
-let selEl=null;
-const KIND=el=>/^H[1-3]$/.test(el.tagName)?'Heading':el.tagName==='IMG'?'Picture':el.matches('a.btn,button')?'Button':el.tagName==='A'?'Link':'Text';
-const editable='h1,h2,h3,p,a.btn,button.btn,img,blockquote,q,li';
-function select(el){
- const d=doc();if(!d)return;
- d.querySelectorAll('[data-bbc-sel]').forEach(x=>x.removeAttribute('data-bbc-sel'));
- selEl=el;el.setAttribute('data-bbc-sel','');
- $('#noSel').hidden=true;$('#sel').hidden=false;insp.classList.add('open');
- const k=KIND(el);$('#kind').textContent=k;
- const hit=SECTIONS.find(([,s])=>el.closest(s));const name=hit?hit[0]:'Page';
- $('#selName').textContent=name+' · '+k.toLowerCase();
- $('#crumb').innerHTML='Page <span aria-hidden="true">›</span> '+name+' <span aria-hidden="true">›</span> <b>'+k+'</b>';
- const simple=!el.querySelector('*:not(br):not(em):not(span)');
- const t=$('#txt');t.value=k==='Picture'?(el.alt||''):el.textContent.trim().replace(/\s+/g,' ');t.disabled=!simple&&k!=='Picture';
- t.previousSibling.textContent=k==='Picture'?'Picture description (alt text)':'Text (English)';
- $('#linkF').hidden=!el.matches('a');$('#href').value=el.getAttribute&&el.getAttribute('href')||'';
- const cs=d.defaultView.getComputedStyle(el);const fs=Math.round(parseFloat(cs.fontSize));$('#size').value=fs;$('#sizeOut').textContent=fs+'px';
- $('#mt').value=parseInt(cs.marginTop)||0;$('#mtOut').textContent=$('#mt').value+'px';$('#mb').value=parseInt(cs.marginBottom)||0;$('#mbOut').textContent=$('#mb').value+'px';
-}
-function hook(){
- const d=doc();
- if(!d||!d.body){$('#crumb').textContent='Open with a local server (VS Code Live Server) to click and edit the preview';return}
- extra=null;applyFonts();
- $$('#colors [data-var]').forEach(i=>{if(i.value.toUpperCase()!==COLORS.find(c=>c[0]===i.dataset.var)[2])setColor(i.dataset.var,i.value)});
- d.addEventListener('mouseover',e=>{const el=e.target.closest(editable);d.querySelectorAll('[data-bbc-hover]').forEach(x=>x.removeAttribute('data-bbc-hover'));if(el&&el!==selEl)el.setAttribute('data-bbc-hover','')});
- d.addEventListener('click',e=>{const el=e.target.closest(editable);if(e.target.closest('a,button,form'))e.preventDefault();if(el){e.preventDefault();el.removeAttribute('data-bbc-hover');select(el)}},true);
- d.addEventListener('submit',e=>e.preventDefault(),true);
-}
-frame.addEventListener('load',hook);
-
-$('#txt').addEventListener('input',e=>{if(!selEl)return;if(selEl.tagName==='IMG')selEl.alt=e.target.value;else selEl.textContent=e.target.value;dirty('Text: '+$('#selName').textContent)});
-$('#href').addEventListener('input',e=>{if(selEl&&selEl.matches('a')){selEl.setAttribute('href',e.target.value);dirty('Link')}});
-$('#size').addEventListener('input',e=>{$('#sizeOut').textContent=e.target.value+'px';if(selEl){selEl.style.fontSize=e.target.value+'px';dirty('Text size')}});
-$('#mt').addEventListener('input',e=>{$('#mtOut').textContent=e.target.value+'px';if(selEl){selEl.style.marginTop=e.target.value+'px';dirty('Spacing')}});
-$('#mb').addEventListener('input',e=>{$('#mbOut').textContent=e.target.value+'px';if(selEl){selEl.style.marginBottom=e.target.value+'px';dirty('Spacing')}});
-$('#fontSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press($('#fontSeg'),b);if(selEl){selEl.style.fontFamily=b.dataset.ff;dirty('Font')}});
-$('#alignSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press($('#alignSeg'),b);if(selEl){selEl.style.textAlign=b.dataset.al;dirty('Alignment')}});
-const TC=['#3E2A1F','#5A4334','#9E3522','#B4402A','#EBA53A','#5F8A3A','#FDF5E8'];
-$('#tColors').innerHTML=TC.map((c,i)=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${i===0}"></button>`).join('');
-$('#tColors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press($('#tColors'),b);if(selEl){selEl.style.color=b.dataset.c;dirty('Text colour')}});
-$('#hideEl').addEventListener('click',()=>{if(selEl){selEl.style.display='none';dirty('Hidden element');toast('Hidden. Use Undo to bring it back.')}});
-$$('[data-it]').forEach(b=>b.addEventListener('click',()=>{press(b.parentElement,b);$$('[data-ip]').forEach(p=>p.hidden=p.dataset.ip!==b.dataset.it)}));
-$('#closeInsp').addEventListener('click',()=>insp.classList.remove('open'));
-
-/* undo/redo/publish — design placeholders */
-$('#undo').addEventListener('click',()=>toast('Undo will step back through your edits'));
-$('#redo').addEventListener('click',()=>toast('Redo'));
-const scrim=$('#scrim');
-$('#publish').addEventListener('click',()=>{$('#changes').innerHTML=changes.size?[...changes].map(c=>'<li>'+c.replace(/</g,'&lt;')+'</li>').join(''):'<li>No changes yet</li>';scrim.classList.add('on');$('#doPub').focus()});
-$('#cancelPub').addEventListener('click',()=>scrim.classList.remove('on'));
-scrim.addEventListener('click',e=>{if(e.target===scrim)scrim.classList.remove('on')});
-addEventListener('keydown',e=>{if(e.key==='Escape'){scrim.classList.remove('on');insp.classList.remove('open')}});
-$('#doPub').addEventListener('click',()=>{scrim.classList.remove('on');changes.clear();$('#status').innerHTML='<i></i>All changes saved';toast('Design preview: publishing isn’t connected yet')});
-}
-</script>
+<script type="module" src="editor.js"></script>
 </body>
 </html>
