@@ -19,7 +19,7 @@ import html, json, re, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
-BASE = "https://anth-05.github.io/branchesbibleclub/"  # change when a custom domain is connected
+BASE = "https://branchesbibleclub.nl/"  # the live site (served by Render)
 HERE = Path(__file__).parent
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr", "use", "path", "circle", "rect"}
 SVG_CASE = {"textpath": "textPath", "lineargradient": "linearGradient", "radialgradient": "radialGradient", "clippath": "clipPath", "foreignobject": "foreignObject"}
