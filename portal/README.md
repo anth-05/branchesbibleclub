@@ -1,5 +1,7 @@
 # Portal
 
+The site is built on GitHub and served by Render.
+
 The editor where Raé changes the Branches Bible Club website herself: every text in English and Dutch, sections, layout, colours, fonts, lessons, photos and the Google title/description.
 
 Open it from the **Log in** link in the footer, or go to `/portal/`.
@@ -17,7 +19,7 @@ Open it from the **Log in** link in the footer, or go to `/portal/`.
 1. The editor loads the real source files, `src/site.html` and `src/lessons.json`, from GitHub. On `localhost` (VS Code Live Server) it uses your local copy instead.
 2. You click something in the preview and change it in the inspector on the right, or double-click text to type straight on the page. Every change is autosaved as a **draft on this device**. Undo/redo: the arrows, or Ctrl/⌘ Z and Shift Ctrl/⌘ Z.
 3. **Publish** commits the changed files (plus new photos in `assets/uploads/`) to GitHub in one commit.
-4. The GitHub Action in `.github/workflows/build.yml` runs `python3 build.py` and commits `index.html` and `nl/index.html`. GitHub Pages serves them about 1–2 minutes later.
+4. The GitHub Action in `.github/workflows/build.yml` runs `python3 build.py`, commits `index.html` and `nl/index.html`, then calls the Render deploy hook. Render serves the new pages a few minutes later.
 
 Where edits are stored in `src/site.html`:
 - texts: directly in the `<span lang="nl">` / `<span lang="en">` pairs;
@@ -27,17 +29,18 @@ Where edits are stored in `src/site.html`:
 
 ## First-time setup (once)
 
-1. **Merge this branch into `main`.** Pages then serves the portal and the Action starts building on each publish.
+1. **Merge this branch into `main`.** Render then serves the portal and the Action starts building on each push.
 2. In the repo on GitHub: **Settings → Actions → General → Workflow permissions → Read and write**. This lets the Action commit the built pages.
-3. Create a **fine-grained personal access token** on GitHub (your profile → Settings → Developer settings → Personal access tokens → Fine-grained):
+3. **Render:** add the deploy hook as a repository secret: **Settings → Secrets and variables → Actions → New repository secret**, name `RENDER_DEPLOY_HOOK`, value = the hook URL. Then in Render, turn **Auto-Deploy off** for the site, so it deploys once, after the build. Never put the hook in the code: the repo is public.
+4. Create a **fine-grained personal access token** on GitHub (your profile → Settings → Developer settings → Personal access tokens → Fine-grained):
    - Repository access: only `branchesbibleclub`
    - Permissions: **Contents: Read and write**
    - An expiry of a year is fine. When it expires, publishing says so: just connect a new one.
-4. Log in to the portal → **Settings → Publishing → Connect GitHub**. Paste the token and type the portal password. The token is locked with the password and saved in `auth.json`. After that, publishing works on every device Raé logs in on.
+5. Log in to the portal → **Settings → Publishing → Connect GitHub**. Paste the token and type the portal password. The token is locked with the password and saved in `auth.json`. After that, publishing works on every device Raé logs in on.
 
 ## Login security (read this)
 
-GitHub Pages can't run server code, so the login is checked in the browser:
+The site is static (built on GitHub, served by Render) and has no server code, so the login is checked in the browser:
 - `auth.json` holds a salted PBKDF2-SHA256 hash (310,000 rounds) of the password. It's public, which is fine **only because the password is long and random**. Keep it that way.
 - The GitHub token is encrypted (AES-GCM) with a key made from the password. Without the password nobody can publish.
 - Someone could open `editor.html` without logging in and play with it, but they can't publish. The token is the real key.
