@@ -959,7 +959,7 @@ async function publish(force) {
     S.base = { site: a.text, siteSer: serialize(parseTpl(a.text), false), siteSha: a.sha, lessons: b.text, lessonsSha: b.sha };
     S.media = [...Object.keys(S.pending), ...S.media]; S.pending = {}; S.changes.clear(); local.del(DRAFT_KEY());
     updateStatus(); renderMedia(); $('#banner').hidden = true;
-    const live = `https://${c_owner()}.github.io/${repoConfig().repo}/`;
+    const live = ROOT_URL;
     dialog('Published ✦', `<p>Your changes are saved on GitHub. The website rebuilds itself and is live in about 2 minutes.</p><p><a href="${esc(live)}" target="_blank" rel="noopener">Open the live website</a> · <a href="https://github.com/${esc(repoConfig().owner)}/${esc(repoConfig().repo)}/actions" target="_blank" rel="noopener">See the build</a></p>`, [['Done', '']]);
   } catch (e) {
     setStatus('Publishing failed', 'err');
@@ -967,7 +967,6 @@ async function publish(force) {
   } finally { $('#publish').disabled = false; }
   return true;
 }
-const c_owner = () => repoConfig().owner.toLowerCase();
 
 /* ================= go ================= */
 window.__bbcEditor = { S, serialize, parseTpl }; // handy in the browser console while developing

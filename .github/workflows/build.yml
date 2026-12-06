@@ -1,14 +1,14 @@
-# Rebuilds the website after the portal (or anyone) changes the source files.
-# The portal commits src/site.html, src/lessons.json and photos; this runs build.py
-# and commits the generated pages, which GitHub Pages then serves.
+# Builds the website on GitHub, then tells Render to deploy it.
+# The portal commits src/site.html, src/lessons.json, photos and portal/auth.json;
+# this runs build.py, commits the generated pages and calls the Render deploy hook,
+# so Render deploys once, with the finished pages.
+# Setup: add the Render deploy hook as the repository secret RENDER_DEPLOY_HOOK
+# and turn Auto-Deploy off in Render (otherwise Render deploys twice per change).
 name: Build site
 
 on:
   push:
     branches: [main]
-    paths:
-      - "src/**"
-      - "build.py"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,9 +36,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html nl/index.html 404.html sitemap.xml robots.txt site.webmanifest
           if git diff --cached --quiet; then
-            echo "Nothing changed."
+            echo "Pages already up to date."
           else
             git commit -m "Build site"
             git pull --rebase origin main
             git push
           fi
+      - name: Deploy on Render
+        if: env.RENDER_DEPLOY_HOOK != ''
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null && echo "Render deploy started."
