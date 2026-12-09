@@ -177,7 +177,10 @@ function previewHTML(forTab) {
   }
   d.querySelectorAll('template[data-lang]').forEach((t) => t.remove());
   const base = d.createElement('base'); base.href = ROOT_URL; d.head.prepend(base);
-  if (!forTab) { const st = d.createElement('style'); st.textContent = PREVIEW_CSS; d.head.append(st); }
+  if (!forTab) {
+    const st = d.createElement('style'); st.textContent = PREVIEW_CSS + '\n' + PX_CSS; d.head.append(st);
+    d.querySelectorAll('details').forEach((x) => x.setAttribute('open', '')); // so every answer can be clicked and edited
+  }
   return '<!DOCTYPE html>\n' + d.documentElement.outerHTML;
 }
 function render() {
@@ -229,12 +232,26 @@ function hookPreview(d) {
 /* ================= language targets (where the EN / NL text of an element lives) ================= */
 const isLang = (el) => { const l = el.getAttribute('lang'); return (l === 'nl' || l === 'en') && !el.hasAttribute('hreflang'); };
 const langKids = (el) => [...el.children].filter(isLang);
+function langRoot(t) { let n = t; while (n && n !== S.tpl.body) { if (n.nodeType === 1 && isLang(n)) return n; n = n.parentElement; } return null; }
+function twin(t, L) {
+  const A = langRoot(t); if (!A) return null; if (A.getAttribute('lang') === L) return t;
+  const sibs = (lang) => [...A.parentElement.children].filter((c) => c.tagName === A.tagName && c.getAttribute('lang') === lang);
+  const A2 = sibs(L)[sibs(A.getAttribute('lang')).indexOf(A)]; if (!A2) return null;
+  const path = []; for (let n = t; n !== A; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n));
+  let m = A2; for (const i of path) { m = m.children[i]; if (!m) return null; }
+  return m.tagName === t.tagName ? m : null;
+}
+/** a FAQ question (or its heading) means the whole question + answer */
+const itemOf = (t) => (t && t.closest('summary') ? t.closest('details') : t);
+/** the element itself plus its other-language copy, if it has one */
+const withTwin = (t) => { const o = twin(t, langRoot(t)?.getAttribute('lang') === 'en' ? 'nl' : 'en'); return o && o !== t ? [t, o] : [t]; };
 const INLINE_ONLY = (el) => [...el.querySelectorAll('*')].every((c) => /^(EM|STRONG|B|I|BR|SPAN|U|SMALL|SVG|USE)$/i.test(c.tagName));
 function textFor(t, L) {
-  if (isLang(t)) {
-    if (t.getAttribute('lang') === L) return { el: t };
-    const sib = [t.previousElementSibling, t.nextElementSibling].find((s) => s && s.tagName === t.tagName && s.getAttribute('lang') === L);
-    return sib ? { el: sib } : { none: `Only shown on the ${t.getAttribute('lang') === 'en' ? 'English' : 'Dutch'} page.` };
+  const root = langRoot(t);
+  if (root) {
+    if (root.getAttribute('lang') === L) return { el: t };
+    const o = twin(t, L);
+    return o ? { el: o } : { none: `Only shown on the ${root.getAttribute('lang') === 'en' ? 'English' : 'Dutch'} page.` };
   }
   const kids = langKids(t);
   if (kids.length) { const c = kids.find((k) => k.getAttribute('lang') === L); return c ? { el: c } : { create: true }; }
@@ -374,6 +391,7 @@ function sectionName(el) {
   return SECTION_NAMES[el.id] || firstText(el) || 'Section';
 }
 function sectionOf(el) { const main = S.tpl.querySelector('main'); let n = el; while (n && n.parentElement && n.parentElement !== main && n.tagName !== 'HEADER' && n.tagName !== 'FOOTER') n = n.parentElement; return n && (n.parentElement === main || n.tagName === 'HEADER' || n.tagName === 'FOOTER') ? n : null; }
+const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function renderSections() {
@@ -384,17 +402,20 @@ function renderSections() {
       <span class="grip" aria-hidden="true">${fixed ? '' : '<svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>'}</span>
       <span class="nm" role="button" tabindex="0">${n}</span>
       ${fixed ? '' : `<button class="icon-btn mv" type="button" data-mv="-1" aria-label="Move ${n} up">↑</button><button class="icon-btn mv" type="button" data-mv="1" aria-label="Move ${n} down">↓</button>`}
-      ${fixed ? '' : `<button class="icon-btn" type="button" data-eye aria-label="${off ? 'Show' : 'Hide'} ${n}" aria-pressed="${off}">${off ? EYE_OFF : EYE}</button>`}</li>`;
+      ${fixed ? '' : `<button class="icon-btn" type="button" data-eye aria-label="${off ? 'Show' : 'Hide'} ${n}" aria-pressed="${off}">${off ? EYE_OFF : EYE}</button><button class="icon-btn del" type="button" data-del aria-label="Delete ${n}" title="Delete">${TRASH}</button>`}</li>`;
   }).join('');
-  const hidden = [...S.tpl.body.querySelectorAll('.px-hidden')].filter((el) => !topBlocks().includes(el));
+  const seen = new Set(), hidden = [];
+  for (const el of S.tpl.body.querySelectorAll('.px-hidden')) { if (topBlocks().includes(el) || seen.has(el)) continue; withTwin(el).forEach((x) => seen.add(x)); hidden.push(el); }
   $('#hiddenGroup').hidden = !hidden.length;
-  $('#hiddenList').innerHTML = hidden.map((el) => `<li data-tid="${el.getAttribute('data-tid')}"><span class="nm">${esc(kindOf(el))}: ${esc(((textFor(el, S.lang).el || el).textContent || el.getAttribute('alt') || '').trim().slice(0, 30) || '…')}</span><button class="btn ghost small-btn" type="button" data-show>Show</button></li>`).join('');
+  const label = (el) => { if (el.tagName === 'DETAILS') { const q = (twin(el, S.lang) || el).querySelector('summary'); return 'Question: ' + (q?.textContent || '').trim(); } return kindOf(el) + ': ' + ((textFor(el, S.lang).el || el).textContent || el.getAttribute('alt') || '').trim(); };
+  $('#hiddenList').innerHTML = hidden.map((el) => `<li data-tid="${el.getAttribute('data-tid')}"><span class="nm">${esc(label(el).slice(0, 40) || '…')}</span><button class="btn ghost small-btn" type="button" data-show>Show</button><button class="icon-btn del" type="button" data-del aria-label="Delete" title="Delete">${TRASH}</button></li>`).join('');
 }
 $('#layers').addEventListener('click', (e) => {
   const li = e.target.closest('li'); if (!li) return;
   const el = T(li.dataset.tid); if (!el) return;
   const mv = e.target.closest('[data-mv]');
   if (mv) { moveBlock(el, +mv.dataset.mv); return; }
+  if (e.target.closest('[data-del]')) { deleteEl(el); return; }
   if (e.target.closest('[data-eye]')) {
     checkpoint(); const off = el.classList.toggle('px-hidden'); if (!el.classList.length) el.removeAttribute('class');
     const p = P(li.dataset.tid); if (p) p.classList.toggle('px-hidden', off);
@@ -404,8 +425,10 @@ $('#layers').addEventListener('click', (e) => {
 });
 $('#layers').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.nm')) e.target.click(); });
 $('#hiddenList').addEventListener('click', (e) => {
-  const li = e.target.closest('li'); if (!li || !e.target.closest('[data-show]')) return;
-  const el = T(li.dataset.tid); checkpoint(); el.classList.remove('px-hidden'); if (!el.classList.length) el.removeAttribute('class');
+  const li = e.target.closest('li'); if (!li) return;
+  if (e.target.closest('[data-del]')) { deleteEl(T(li.dataset.tid)); return; }
+  if (!e.target.closest('[data-show]')) return;
+  const el = T(li.dataset.tid); checkpoint(); for (const x of withTwin(el)) { x.classList.remove('px-hidden'); if (!x.classList.length) x.removeAttribute('class'); }
   render(); renderSections(); changed('Showed a hidden element');
 });
 let dragTid = null;
@@ -770,9 +793,10 @@ function fillInspector() {
   const w = parseInt(t.style.width, 10); $('#imgW').value = isNaN(w) ? 100 : w; $('#imgWOut').textContent = (isNaN(w) ? 100 : w) + '%';
   const r = parseInt(t.style.borderRadius, 10); $('#imgR').value = isNaN(r) ? 0 : r; $('#imgROut').textContent = (isNaN(r) ? 'auto' : r + 'px');
   $$('[data-vis]').forEach((c) => (c.checked = !t.classList.contains('px-hide-' + c.dataset.vis)));
-  $('#hideEl').textContent = t.classList.contains('px-hidden') ? 'Show' : 'Hide';
+  $('#hideEl').textContent = itemOf(t).classList.contains('px-hidden') ? 'Show' : 'Hide';
   $('#moveUp').disabled = !t.previousElementSibling; $('#moveDown').disabled = !t.nextElementSibling;
-  $('#delEl').disabled = t.tagName === 'HEADER' || t.tagName === 'FOOTER' || t.tagName === 'MAIN';
+  $('#delEl').disabled = $('#delEl2').disabled = t.tagName === 'HEADER' || t.tagName === 'FOOTER' || t.tagName === 'MAIN';
+  $('#hideEl2').textContent = $('#hideEl').textContent;
 }
 $('#crumb').addEventListener('click', (e) => { const b = e.target.closest('[data-ctid]'); if (b) select(b.dataset.ctid, true); });
 $$('[data-it]').forEach((b) => b.addEventListener('click', () => { press(b.parentElement, b); $$('[data-ip]').forEach((p) => (p.hidden = p.dataset.ip !== b.dataset.it)); }));
@@ -873,18 +897,24 @@ $('#dupEl').addEventListener('click', () => {
   [c, ...c.querySelectorAll('*')].forEach((n) => { n.removeAttribute('data-tid'); n.removeAttribute('id'); n.removeAttribute('aria-labelledby'); });
   t.after(c); assignTids(S.tpl); S.sel = c.getAttribute('data-tid'); render(); renderSections(); changed('Duplicated ' + kindOf(t).toLowerCase()); toast('Duplicated');
 });
+$('#hideEl2').addEventListener('click', () => $('#hideEl').click());
 $('#hideEl').addEventListener('click', () => {
-  const t = T(S.sel); if (!t) return; checkpoint(); const off = t.classList.toggle('px-hidden'); if (!t.classList.length) t.removeAttribute('class');
-  P(S.sel)?.classList.toggle('px-hidden', off); renderSections(); fillInspector(); changed(off ? 'Hid ' + kindOf(t).toLowerCase() : 'Showed ' + kindOf(t).toLowerCase());
+  const t = itemOf(T(S.sel)); if (!t) return; checkpoint(); const off = !t.classList.contains('px-hidden');
+  for (const x of withTwin(t)) { x.classList.toggle('px-hidden', off); if (!x.classList.length) x.removeAttribute('class'); P(x.getAttribute('data-tid'))?.classList.toggle('px-hidden', off); }
+  renderSections(); fillInspector(); changed(off ? 'Hid ' + kindOf(t).toLowerCase() : 'Showed ' + kindOf(t).toLowerCase());
   if (off) toast('Hidden. Find it again under Sections → Hidden on the page.');
 });
-$('#delEl').addEventListener('click', () => {
-  let t = T(S.sel); if (!t) return; const k = kindOf(t);
+function deleteEl(t) {
+  t = itemOf(t); if (!t) return; const k = t.tagName === 'DETAILS' ? 'Question' : kindOf(t);
+  if (t.tagName === 'HEADER' || t.tagName === 'FOOTER' || t.tagName === 'MAIN') return toast('The header and footer can’t be deleted.');
   if (t.tagName === 'IMG' && t.parentElement.tagName === 'PICTURE') t = t.parentElement;
-  dialog(`Delete this ${k.toLowerCase()}?`, `<p>It will be removed from both the English and Dutch page. You can undo this.</p>`, [['Cancel', 'ghost'], ['Delete', '', () => {
-    checkpoint(); t.remove(); deselect(); render(); renderSections(); changed('Deleted ' + k.toLowerCase()); toast('Deleted. Undo brings it back.');
+  const name = t.parentElement?.tagName === 'MAIN' ? `section “${sectionName(t)}”` : k.toLowerCase();
+  dialog(`Delete this ${name}?`, `<p>It’s removed for good from both the English and the Dutch page when you publish. Until then, Undo brings it back.</p><p class="hint">Only want it out of sight for now? Use Hide instead.</p>`, [['Cancel', 'ghost'], ['Delete', '', () => {
+    checkpoint(); for (const x of withTwin(t)) x.remove(); if (!T(S.sel)) deselect(); render(); renderSections(); changed('Deleted ' + name); toast('Deleted. Undo brings it back.');
   }]]);
-});
+}
+$('#delEl').addEventListener('click', () => deleteEl(T(S.sel)));
+$('#delEl2').addEventListener('click', () => deleteEl(T(S.sel)));
 $('#addBelow').addEventListener('click', () => { openTab('add'); updateAddWhere(); });
 
 /* ================= top bar ================= */
@@ -948,6 +978,7 @@ async function publish(force) {
         return true;
       }
     }
+    if (S.tpl.getElementById('portal-theme') || S.tpl.body.querySelector('[class*="px-"],[data-px-name]')) writeTheme();
     const site = serialize(S.tpl, false), lessons = JSON.stringify(S.lessons, null, 2) + '\n';
     const files = [];
     if (site !== S.base.siteSer) files.push({ path: 'src/site.html', text: site });
