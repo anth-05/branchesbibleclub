@@ -98,12 +98,10 @@ hr.wave{border:0;margin:0;height:14px;background:url("data:image/svg+xml,%3Csvg 
 .bub.a{background:var(--terra);color:#FFF6EA;border-bottom-right-radius:6px;align-self:flex-end}
 .bub.a small{color:#FFE9D6}.bub.a em{color:#FFD08A}
 .src{align-self:flex-end;font-size:14px;color:var(--muted)}
-.cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:420px;margin-top:30px}
 .day{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 16px "Shantell Sans",cursive;color:rgba(255,241,226,.75);position:relative}
 .day.on{color:#FFF6EA}
 .day.on svg{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);color:#FFC978}
 .day.on svg path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s cubic-bezier(.3,.6,.2,1)}
-.cal.go .day.on svg path{stroke-dashoffset:0}
 @media(prefers-reduced-motion:reduce){.day.on svg path{stroke-dashoffset:0;transition:none}}
 .soon{transform:rotate(-1deg);background:var(--sage);border-color:rgba(51,80,31,.35);color:var(--sageInk)}
 
@@ -125,17 +123,12 @@ hr.wave{border:0;margin:0;height:14px;background:url("data:image/svg+xml,%3Csvg 
 /* hero */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:56px;align-items:center;padding-block:clamp(36px,6vw,80px) clamp(64px,8vw,104px)}
 .stack{display:flex;flex-direction:column;gap:24px}
-.when{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:500;color:var(--body)}
-.when i{width:28px;height:28px;border-radius:50%;background:var(--terra);display:grid;place-items:center;color:#fff;font:normal 600 12px Figtree}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .frame{position:relative;padding-bottom:124px}.frame::before{content:"";position:absolute;inset:-14% -12%;background:radial-gradient(closest-side,rgba(247,170,70,.6),rgba(247,170,70,0));z-index:-1}
 .photo{margin:0;background:var(--paper);padding:14px 14px 56px;border-radius:6px;transform:rotate(1.8deg);box-shadow:0 34px 60px -30px var(--shadow)}
 .photo img{display:block;width:100%;height:auto;aspect-ratio:722/736;object-fit:cover;border-radius:3px}
 .photo figcaption{position:absolute;left:28px;right:28px;bottom:16px;display:flex;justify-content:space-between;align-items:baseline;font:500 21px "Shantell Sans",cursive;color:var(--muted)}.photo figcaption small{font:500 12px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 .tape{position:absolute;top:-14px;left:50%;width:120px;height:30px;background:rgba(228,210,184,.85);transform:translateX(-50%) rotate(-3deg)}
-.vcard{position:absolute;right:-6%;bottom:0;width:min(330px,78%);background:var(--walnut);color:var(--paper);border-radius:18px;padding:22px 24px;transform:rotate(-2.5deg);box-shadow:0 26px 50px -24px var(--shadow)}
-.vcard q{display:block;font:italic 20px/1.38 Newsreader,Georgia,serif;quotes:"“" "”"}
-.vcard .label{color:#FFC978;margin-top:10px}
 
 /* anchor verse */
 .anchor{background:var(--paper)}
@@ -220,7 +213,7 @@ footer .fine a{padding:12px 0;color:#F3E6D4;text-decoration:underline;text-under
  .hero,.anchor .in,.band .in,.two,.join{grid-template-columns:minmax(0,1fr)}
  .three{grid-template-columns:minmax(0,1fr)}
  .frame{max-width:520px;margin-inline:auto;width:100%}
- .frame{padding-bottom:0}.vcard{position:relative;right:auto;bottom:auto;margin:-6px 0 0 auto;width:88%}
+ .frame{padding-bottom:0}
  .entry{grid-template-columns:minmax(0,1fr);gap:8px}
  .date b{display:inline;font-size:34px;margin-right:8px}
  .cut{max-width:420px;aspect-ratio:1/1;border-radius:200px 200px 24px 24px}
@@ -252,7 +245,6 @@ footer .fine a{padding:12px 0;color:#F3E6D4;text-decoration:underline;text-under
  <div class="wrap hero">
   <div class="stack">
    <p class="hi"><span lang="en">hello Branches,</span><span lang="nl">hallo,</span></p>
-   <p class="when px-hidden"><i aria-hidden="true"><span lang="en">th</span><span lang="nl">do</span></i><span lang="nl">Bijbelstudie voor vrouwen · om de week op donderdag</span><span lang="en">Women’s Bible study · every other Thursday</span></p>
    <h1><span lang="nl">Dichter bij <em>Christus</em>, <span class="u">samen<svg aria-hidden="true"><use href="#ul"/></svg></span> aan tafel.</span><span lang="en">Closer to <em>Christ</em>, <span class="u">together<svg aria-hidden="true"><use href="#ul"/></svg></span> at the e-table.</span></h1>
    <p class="lead"><span lang="nl">Branches Bible Club is een bijbelstudie voor vrouwen: een kring die om de week op donderdag samen de Bijbel openslaat. We lezen, we praten (veel), we bidden, en bij koffie en kaarsjes zoeken we één ding: een diepere intimiteit met Christus.</span><span lang="en">Branches Bible Club is a community of women seeking to cultivate a deeper and stronger intimacy with our Lord, Jesus Christ. We meet every second Thursday to read, reflect and grow together through books guided by the Word of God.</span></p>
    <div class="row"><a class="btn" href="#kom"><span lang="nl">Kom een donderdag mee</span><span lang="en">Join us on a Thursday</span> <span aria-hidden="true">→</span></a><a class="btn line" href="#lessen"><span lang="nl">Wat we leerden</span><span lang="en">What we've learned</span></a></div>
@@ -260,7 +252,6 @@ footer .fine a{padding:12px 0;color:#F3E6D4;text-decoration:underline;text-under
   <div class="frame">
    <svg class="sun" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="30" r="10"/><path d="M30 6v8M30 46v8M6 30h8M46 30h8M13 13l6 6M41 41l6 6M13 47l6-6M41 19l6-6"/></g></svg>
    <figure class="photo"><span class="tape" aria-hidden="true"></span><picture><source srcset="{{root}}assets/branches-bible-club-vrouwen-bijbelstudie.webp" type="image/webp"><img src="{{root}}assets/branches-bible-club-vrouwen-bijbelstudie.jpg" width="722" height="736" alt="{{heroalt}}" fetchpriority="high" decoding="async"></picture><figcaption><span><span lang="nl">donderdag ✦</span><span lang="en">thursdays ✦</span></span><small><span lang="nl">illustratie</span><span lang="en">illustration</span></small></figcaption></figure>
-   <aside class="vcard px-hidden" aria-label="{{vcardlabel}}"><p class="note" style="color:#E7B48F;font-size:22px"><span lang="nl">waar het om draait</span><span lang="en">what it's all about</span></p><q lang="nl">Wij zullen tot hem komen, en zullen woning bij hem maken.</q><q lang="en">We will come to him and make our home with him.</q><p class="label"><span lang="en">John 14:23</span><span lang="nl">Johannes 14:23</span></p></aside>
   </div>
  </div>
 
@@ -324,12 +315,11 @@ Many branches, one Vine, Stronger in Christ.</span></p>
   </div>
  </div></section>
 
- <section id="vragen" aria-labelledby="vragen-h"><div class="wrap"><div class="faq"><p class="note"><span lang="nl">goed om te weten</span><span lang="en">good to know</span></p><h2 id="vragen-h" style="margin-bottom:24px"><span lang="nl">Veelgestelde vragen</span><span lang="en">Questions you might have</span></h2><details lang="nl"><summary><h3 class="q">Wanneer komen jullie samen?</h3></summary><div class="in"><p>Om de week op donderdag. De precieze tijd en plek sturen we je per mail als je je aanmeldt.</p></div></details><details lang="nl"><summary><h3 class="q">Wat moet ik meenemen?</h3></summary><div class="in"><p>Je Bijbel, een notitieboekje en jezelf. Er staat een kop koffie voor je klaar.</p></div></details><details lang="nl"><summary><h3 class="q">Wat doen jullie op zo’n avond?</h3></summary><div class="in"><p>We lezen samen een gedeelte uit de Bijbel, delen wat het met ons doet en bidden voor elkaar.</p></div></details><details lang="nl"><summary><h3 class="q">Ik heb een donderdag gemist. Kan ik bijlezen?</h3></summary><div class="in"><p>Ja. Na elke bijeenkomst zetten we de belangrijkste lessen op deze pagina, onder “Wat we leerden”.</p></div></details><details lang="nl"><summary><h3 class="q">Welke Bijbelvertaling gebruiken jullie?</h3></summary><div class="in"><p>Op deze site citeren we de Statenvertaling (Nederlands) en de World English Bible (Engels).</p></div></details><details lang="en"><summary><h3 class="q">When do you meet?</h3></summary><div class="in"><p>Every other Thursday. We’ll email you the exact time and place when you sign up.</p></div></details><details lang="en"><summary><h3 class="q">What should I bring?</h3></summary><div class="in"><p>Your Bible, a notebook and yourself. There’s a cup of coffee with your name on it.</p></div></details><details lang="en"><summary><h3 class="q">What happens at a gathering?</h3></summary><div class="in"><p>We read a Bible passage together, share what it stirs in us and pray for one another.</p></div></details><details lang="en"><summary><h3 class="q">I missed a Thursday. Can I catch up?</h3></summary><div class="in"><p>Yes. After each gathering we post the main lessons on this page, under “What we learned”.</p></div></details><details lang="en"><summary><h3 class="q">Which Bible translation do you use?</h3></summary><div class="in"><p>On this site we quote the Statenvertaling (Dutch) and the World English Bible (English).</p></div></details></div></div></section>
+ <section id="vragen" aria-labelledby="vragen-h"><div class="wrap"><div class="faq"><p class="note"><span lang="nl">goed om te weten</span><span lang="en">good to know</span></p><h2 id="vragen-h" style="margin-bottom:24px"><span lang="nl">Veelgestelde vragen</span><span lang="en">Questions you might have</span></h2><details lang="nl"><summary><h3 class="q">Wanneer komen jullie samen?</h3></summary><div class="in"><p>Om de week op donderdag. Als je je aanmeldt, sturen we je een uitnodiging per e-mail.</p></div></details><details lang="nl"><summary><h3 class="q">Wat moet ik meenemen?</h3></summary><div class="in"><p>Je Bijbel, het boek van dit seizoen, je notitieboekje en pen, en jezelf.</p></div></details><details lang="nl"><summary><h3 class="q">Wat doen jullie op zo’n avond?</h3></summary><div class="in"><p>We bespreken de pagina’s van die avond, met de Bijbelgedeelten die erbij horen, delen wat het met ons doet en bidden voor elkaar.</p></div></details><details lang="nl"><summary><h3 class="q">Ik heb een donderdag gemist. Kan ik bijlezen?</h3></summary><div class="in"><p>Ja. Na elke bijeenkomst zetten we de belangrijkste lessen op deze pagina, onder “Wat we leerden”.</p></div></details><details lang="nl"><summary><h3 class="q">Welke Bijbelvertaling gebruiken jullie?</h3></summary><div class="in"><p>Elke Bijbelvertaling die jij fijn vindt.</p></div></details><details lang="en"><summary><h3 class="q">When do you meet?</h3></summary><div class="in"><p>Every second Thursday. An e-invite will be shared when you sign up.</p></div></details><details lang="en"><summary><h3 class="q">What should I bring?</h3></summary><div class="in"><p>Your Bible, the book of the season, your notebook &amp; pen and yourself.</p></div></details><details lang="en"><summary><h3 class="q">What happens at a gathering?</h3></summary><div class="in"><p>We discuss the pages for the session, with the relevant Bible passages, share what it stirs in us and pray for one another.</p></div></details><details lang="en"><summary><h3 class="q">I missed a Thursday. Can I catch up?</h3></summary><div class="in"><p>Yes. After each gathering we post the main lessons on this page, under “What we learned”.</p></div></details><details lang="en"><summary><h3 class="q">Which Bible translation do you use?</h3></summary><div class="in"><p>Any Bible translation you prefer.</p></div></details></div></div></section>
 
  <section id="kom" aria-labelledby="kom-h" style="padding-top:0"><div class="wrap"><div class="join">
   <div><p class="note"><span lang="nl">er staat een kop koffie voor je klaar</span><span lang="en">there's a chapter of a book with your name on it</span></p><h2 id="kom-h"><span lang="nl">Kom erbij</span><span lang="en">Come and join us</span></h2><p class="intro"><span lang="nl">Laat je naam en e-mail achter. We sturen je de tijd, het adres en de datum van de volgende donderdag.</span><span lang="en">Leave your name and email. We’ll send you the time, link to join and date of the next Thursday.</span></p>
-   <dl><div><dt><span lang="nl">Wanneer</span><span lang="en">When</span></dt><dd><span lang="nl">Om de week op donderdag</span><span lang="en">Every other Thursday</span></dd></div><div><dt><span lang="nl">Waar</span><span lang="en">Where</span></dt><dd><span lang="nl">Tijd en adres sturen we je per mail</span><span lang="en">Online</span></dd></div><div><dt><span lang="nl">Wat neem je mee</span><span lang="en">What to bring</span></dt><dd><span lang="nl">Je Bijbel, een notitieboekje en jezelf</span><span lang="en">Your Bible, the book of the season, your notebook &amp; pen and yourself</span></dd></div></dl>
-   <div class="cal" id="cal" aria-hidden="true"></div><p class="hand" style="margin-top:10px;color:var(--onTerra);font-size:16px"><span lang="nl">↑ om de week: elke omcirkelde donderdag</span><span lang="en">↑ every other week: each circled thursday</span></p>
+   <dl><div><dt><span lang="nl">Wanneer</span><span lang="en">When</span></dt><dd><span lang="nl">Om de week op donderdag</span><span lang="en">Every other Thursday</span></dd></div><div><dt><span lang="nl">Waar</span><span lang="en">Where</span></dt><dd><span lang="nl">Tijd en adres sturen we je per mail</span><span lang="en">Online</span></dd></div><div><dt><span lang="nl">Wat neem je mee</span><span lang="en">What to bring</span></dt><dd><span lang="nl">Je Bijbel, het boek van dit seizoen, je notitieboekje en pen, en jezelf</span><span lang="en">Your Bible, the book of the season, your notebook &amp; pen and yourself</span></dd></div></dl>
   </div>
   <form id="f" novalidate><label><span lang="nl">Je naam</span><span lang="en">Your name</span><input name="name" type="text" autocomplete="name" required maxlength="80"></label><label><span lang="nl">E-mail</span><span lang="en">Email</span><input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120"></label><button class="btn" type="submit"><span lang="nl">Stuur mij de details</span><span lang="en">Send me the details</span></button><p id="msg" role="status" aria-live="polite"></p><p class="fine-print"><span lang="nl">We gebruiken je naam en e-mail alleen om je uit te nodigen voor BBC en delen ze met niemand. <a href="#privacy">Privacy</a></span><span lang="en">We use your name and email only to invite you to BBC and never share them. <a href="#privacy">Privacy</a></span></p></form>
  </div></div></section>
@@ -356,15 +346,11 @@ const NL=document.documentElement.lang==='nl';
 const T=NL?{missing:'Vul je naam en een geldig e-mailadres in.',sending:'Even versturen…',ok:n=>'Dank je, '+n+'! We mailen je de tijd en het adres van de volgende donderdag.',err:'Dat lukte niet. Probeer het later nog eens.',preview:'Aanmelden via deze site werkt nog niet. Vraag de organisatoren van BBC gerust rechtstreeks naar de volgende donderdag.'}
  :{missing:'Please fill in your name and a valid email address.',sending:'Sending…',ok:n=>'Thanks, '+n+'! We’ll email you the time and address of the next Thursday.',err:'That didn’t go through. Please try again later.',preview:'Signing up through this site isn’t live yet. Feel free to ask the BBC organisers directly about the next Thursday.'};
 
-/* decorative calendar: every other Thursday circled */
-const calEl=document.getElementById('cal');
-if(calEl)calEl.innerHTML=Array.from({length:12},(_,i)=>'<span class="day'+(i%2===0?' on':'')+'">'+(NL?'do':'th')+(i%2===0?'<svg><use href="#ring"/></svg>':'')+'</span>').join('');
-document.querySelectorAll('.cal .day.on path').forEach((p,i)=>p.style.transitionDelay=(i*.18)+'s');
 
 /* signature motion: the vine grows when it comes into view (shown at once without IntersectionObserver) */
-const vd=document.querySelector('.vinedraw'),cal=document.getElementById('cal');
-const watch=[vd,cal].filter(Boolean);
-if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('grow','go');io.unobserve(e.target)}}),{threshold:.2});watch.forEach(el=>io.observe(el))}else{vd&&vd.classList.add('grow');cal&&cal.classList.add('go')}
+const vd=document.querySelector('.vinedraw');
+const watch=[vd].filter(Boolean);
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('grow','go');io.unobserve(e.target)}}),{threshold:.2});watch.forEach(el=>io.observe(el))}else{vd&&vd.classList.add('grow')}
 
 /* back to top */
 const tt=document.getElementById('totop');

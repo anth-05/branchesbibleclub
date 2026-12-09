@@ -167,6 +167,7 @@ body{display:grid;grid-template-rows:60px minmax(0,1fr);height:100vh;overflow:hi
 .layers li[draggable=true]{cursor:default}
 .layers li.drop-above{box-shadow:inset 0 3px 0 var(--sel)}
 .layers .mv{width:30px;height:36px}
+.layers .del{color:#A42A16}
 .small-btn{min-height:36px!important;padding:0 12px!important;font-size:13px!important}
 .rich{min-height:72px;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px;font-weight:400;color:var(--ink);line-height:1.45;outline:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .rich:focus{box-shadow:inset 0 0 0 2px var(--terra)}
@@ -406,6 +407,7 @@ label.drop:focus-within{outline:2.5px solid var(--sel);outline-offset:2px}
       <p class="hint">This is a container. Click a text or picture inside it to edit the words, or use Style and Layout to change it as a whole.</p>
       <button class="btn ghost" type="button" id="addBelow">Add a section below</button>
      </div>
+     <div class="btnrow" style="margin-top:6px"><button class="btn ghost" type="button" id="hideEl2">Hide</button><button class="btn ghost danger" type="button" id="delEl2">Delete</button></div>
     </div>
     <div data-ip="style" class="group" hidden>
      <div id="sText" class="group">
