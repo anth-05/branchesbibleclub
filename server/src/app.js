@@ -31,7 +31,7 @@ export function createApp({ store, auth, origins, limits = {} }) {
     let database = 'not set';
     if (store) database = await Promise.race([store.ping().then(() => 'ok', () => 'unreachable'),
       new Promise((r) => setTimeout(r, 2000, 'unreachable').unref())]); // answer before Render's health check gives up
-    res.json({ ok: true, database });
+    res.json({ ok: true, database, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
   });
 
   app.use('/api', (req, res, next) => (store ? next() : res.status(503).json({ ok: false, error: 'database' })));
