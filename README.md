@@ -8,7 +8,7 @@ Don't edit `index.html` or `nl/index.html` by hand. They are generated.
 
 - **Text and layout:** `src/site.html`. Write every text twice, as `<span lang="nl">…</span><span lang="en">…</span>`.
 - **New lesson after a Thursday:** add it at the **top** of `src/lessons.json`.
-- **Sign-up form:** paste your form-service URL (Formspree, for example) into `FORM_ENDPOINT` at the bottom of `src/site.html`.
+- **Sign-up form:** connect it in the portal, **Registrations** tab (see `server/README.md`). That fills in `FORM_ENDPOINT` in `src/site.html`.
 - **Custom domain:** change `BASE` at the top of `build.py`.
 
 Then run:
@@ -22,7 +22,7 @@ The build writes `index.html` (EN), `nl/index.html` (NL), `404.html`, `sitemap.x
 ## Before launch (owner)
 
 1. Fill in the privacy contact (`[naam contactpersoon]`, `[e-mail]`, `[contact name]`, `[email]`) in `src/site.html`.
-2. Connect the form (`FORM_ENDPOINT`). If you use a non-EU service, name it in the privacy text.
+2. Connect the form in the portal (**Registrations** tab), then Publish. The privacy text names Render and MongoDB, which store the sign-ups.
 3. Raé confirms the "every member is called a Branch" line and adds the club's story, with the city if possible. Look for `TODO(Raé)` in `src/site.html`.
 4. Once the time and place are fixed: add them to the hero pill and the FAQ, and add Event schema (see `docs/seo.md` §4c).
 5. Google Search Console: verify the site and submit `sitemap.xml`. Then set up Bing Webmaster Tools.

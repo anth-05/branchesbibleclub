@@ -1,0 +1,17 @@
+# The registrations API (server/). In Render: New > Blueprint > this repo.
+# The website itself stays the separate static site you already have.
+services:
+  - type: web
+    name: branches-bible-club-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false # Render asks for it; never put it in this file
+      - key: NODE_VERSION
+        value: "22"

@@ -1,0 +1,20 @@
+{
+  "name": "branches-bible-club-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stores event registrations for the Branches Bible Club website in MongoDB",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --env-file=.env --watch src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "mongodb": "^7.10.1"
+  }
+}

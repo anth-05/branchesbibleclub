@@ -9,7 +9,7 @@ Open it from the **Log in** link in the footer, or go to `/portal/`.
 | File | What it does |
 |------|--------------|
 | `index.html` | Login page. Checks the password against `auth.json`. |
-| `editor.html` + `editor.js` | The editor. |
+| `editor/index.html` + `editor.js` | The editor, at `/portal/editor/`. |
 | `lib.js` | Login, session, password hashing and the GitHub API. |
 | `portal.css` | Shared portal styles. |
 | `auth.json` | Login email, salted password hash and (after connecting) the GitHub token, locked with the password. |
@@ -38,12 +38,23 @@ Where edits are stored in `src/site.html`:
    - An expiry of a year is fine. When it expires, publishing says so: just connect a new one.
 5. Log in to the portal → **Settings → Publishing → Connect GitHub**. Paste the token and type the portal password. The token is locked with the password and saved in `auth.json`. After that, publishing works on every device Raé logs in on.
 
+## Registrations
+
+Everyone who fills in the "Join us" form on the website shows up in the **Registrations** tab: name, email, date and page language, newest first. You can copy all email addresses, download the list or remove someone (also from the sheet).
+
+**Never store registrations in this repo: it is public.** They live in MongoDB, behind the small API in `server/`. Setup: `server/README.md`.
+
+- Visitors can only add themselves. Reading and removing needs the portal password, which the server checks against `auth.json`.
+- The server address is `api` in `auth.json`. After connecting, press **Publish**: only then does the form on the website send registrations.
+- The same email address is added once. Nobody gets an automatic email: you send the details yourself.
+- After a password change the tab asks for the new password once.
+
 ## Login security (read this)
 
 The site is static (built on GitHub, served by Render) and has no server code, so the login is checked in the browser:
 - `auth.json` holds a salted PBKDF2-SHA256 hash (310,000 rounds) of the password. It's public, which is fine **only because the password is long and random**. Keep it that way.
 - The GitHub token is encrypted (AES-GCM) with a key made from the password. Without the password nobody can publish.
-- Someone could open `editor.html` without logging in and play with it, but they can't publish. The token is the real key.
+- Someone could open `/portal/editor/` without logging in and play with it, but they can't publish. The token is the real key.
 
 **Forgot the password?** In the repo folder run:
 
