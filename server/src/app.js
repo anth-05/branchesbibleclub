@@ -50,8 +50,8 @@ export function createApp({ store, auth, origins, limits = {} }) {
 
   /* ---- portal ---- */
   app.post('/api/login', ...loginLimit, async (req, res) => {
-    const email = text(req.body?.email), password = text(req.body?.password);
-    const token = email && password && password.length <= 200 ? await auth.login(email, password) : null;
+    const email = text(req.body?.email), password = text(req.body?.password), key = text(req.body?.publishKey);
+    const token = key ? await auth.loginWithPublishKey(key) : email && password && password.length <= 200 ? await auth.login(email, password) : null;
     token ? res.json({ ok: true, token }) : res.status(401).json({ ok: false, error: 'login' });
   });
   const portal = async (req, res, next) => {

@@ -217,8 +217,6 @@ label.drop:focus-within{outline:2.5px solid var(--sel);outline-offset:2px}
 .regs small{color:var(--muted)}
 .regs .new{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--walnut);font-size:11px;font-weight:700;vertical-align:1px}
 .regs .icon-btn{width:44px;height:44px;flex:none}
-.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--body)}
-.steps a{color:var(--terraText);font-weight:600}.steps .btn{margin-top:8px}
 .warnbox{padding:10px 12px;border-radius:12px;background:#FFF2D6;color:#6A4A12;font-size:13.5px;box-shadow:inset 0 0 0 1px rgba(160,110,20,.25)}
 </style>
 </head>
@@ -337,30 +335,15 @@ label.drop:focus-within{outline:2.5px solid var(--sel);outline-offset:2px}
     <div id="regNotes" class="group"></div>
     <div id="regListView" class="group" hidden>
      <p class="hint" id="regTotal"></p>
-     <div class="btnrow" id="regTools"><button class="btn dark small-btn" type="button" id="regCopy">Copy emails</button><button class="btn ghost small-btn" type="button" id="regCsv">Download list</button></div>
+     <div class="btnrow" id="regTools" hidden><button class="btn dark small-btn" type="button" id="regCopy">Copy emails</button><button class="btn ghost small-btn" type="button" id="regCsv">Download list</button></div>
      <ul class="regs" id="regs"></ul>
     </div>
     <form id="regUnlock" class="group" hidden>
-     <p class="hint">Type your portal password once to open the list on this device.</p>
-     <label class="field">Your portal password<input class="input" id="regUnlockPw" type="password" autocomplete="current-password"></label>
+     <p class="hint">Everyone who signs up on the website shows up here. Type your password once to open the list on this device.</p>
+     <label class="field">Your password<input class="input" id="regUnlockPw" type="password" autocomplete="current-password"></label>
      <button class="btn dark" type="submit">Open the list</button>
     </form>
-    <div id="regSetup" class="group" hidden>
-     <p class="hint">Everyone who fills in “Join us” on the website will show up here. The names are kept in your own MongoDB database. You set this up once, best on a computer.</p>
-     <ol class="steps">
-      <li>Create a free cluster on <a href="https://cloud.mongodb.com" target="_blank" rel="noopener">MongoDB Atlas</a>, region <b>Frankfurt</b>. Add a database user, allow network access and copy the connection string.</li>
-      <li>In <a href="https://dashboard.render.com/blueprints" target="_blank" rel="noopener">Render</a> choose <b>New → Blueprint</b> and pick this website’s repository. Paste the connection string at <b>MONGODB_URI</b>. Never paste it here or in the code.</li>
-      <li>Copy the address of the new service (it ends with <b>.onrender.com</b>) and paste it below.</li>
-     </ol>
-     <p class="hint">Every step is explained in <b>server/README.md</b>.</p>
-     <form id="regConnect" class="group">
-      <label class="field">Server address<input class="input" id="regUrl" inputmode="url" autocomplete="off" placeholder="https://….onrender.com"></label>
-      <label class="field">Your portal password<input class="input" id="regPw" type="password" autocomplete="current-password"></label>
-      <button class="btn" type="submit">Connect</button>
-     </form>
-    </div>
     <p class="msg" id="regMsg" role="status"></p>
-    <button class="btn ghost small-btn" type="button" id="regAgain" hidden>Set up again</button>
    </div>
   </div>
 
@@ -373,11 +356,7 @@ label.drop:focus-within{outline:2.5px solid var(--sel);outline-offset:2px}
      <label class="field">Description (English)<textarea class="input" id="seoDescEn"></textarea></label>
      <label class="field">Description (Dutch)<textarea class="input" id="seoDescNl"></textarea></label>
     </div>
-    <div class="group"><span class="t">Sign-up form</span>
-     <label class="field">Form service URL<input class="input" id="formUrl" placeholder="Filled in by the Registrations tab" inputmode="url"></label>
-     <p class="hint">Where sign-ups are sent. The Registrations tab fills this in for you. Empty means the form shows a “not live yet” note.</p>
-    </div>
-    <div class="group"><span class="t">Publishing (GitHub)</span>
+    <div class="group" id="devPublishing" hidden><span class="t">Publishing (GitHub)</span>
      <div class="conn no" id="connState">Not connected</div>
      <div id="connForm" class="group">
       <label class="field">GitHub access token<input class="input" id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>

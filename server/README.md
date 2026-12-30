@@ -5,7 +5,7 @@ Stores everyone who fills in "Join us" on the website, and gives the list to the
 | Request | Who | What |
 |---|---|---|
 | `POST /api/registrations` | everyone | `name`, `email`, `lang` |
-| `POST /api/login` | portal | `email`, `password` → `token` (30 days) |
+| `POST /api/login` | portal | `publishKey` (the GitHub token of someone already logged in), or `email` + `password` → `token` (30 days) |
 | `GET /api/registrations` | with token | the list, newest first |
 | `DELETE /api/registrations/:id` | with token | removes one person |
 | `POST /api/logout` | with token | ends the session |
@@ -26,9 +26,9 @@ Stores everyone who fills in "Join us" on the website, and gives the list to the
 2. Paste the connection string at `MONGODB_URI`.
 3. When it's live, open `https://<service>.onrender.com/health`. It should say `"database":"ok"`.
 
-**3. Portal**
+**3. Website**
 
-**Registrations** tab → paste the server address and your portal password → **Connect** → **Publish**. Then sign up once yourself as a test.
+Put the server address in two places: `api` in `portal/auth.json`, and `FORM_ENDPOINT` (address + `/api/registrations`) in `src/site.html`. Run `python3 build.py`, push, and sign up once yourself as a test.
 
 **Never put the connection string in the code, in `auth.json` or in a chat.** If it leaks: change the database user's password in Atlas and update `MONGODB_URI` in Render.
 
