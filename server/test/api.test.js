@@ -7,12 +7,13 @@ import { createAuth } from '../src/auth.js';
 import { createStore } from '../src/db.js';
 
 const uri = process.env.TEST_MONGODB_URI, SITE = 'https://site.test';
+const GOOD_KEY = 'github_pat_' + 'a'.repeat(40);
 const makeAuth = (pw) => { const salt = randomBytes(16); return { email: 'rae@example.com', salt: salt.toString('base64'), iter: 100000, hash: pbkdf2Sync(pw, salt, 100000, 32, 'sha256').toString('base64') }; };
 
 async function start(t, opts = {}) {
   const store = opts.store === undefined ? createStore(uri, 'bbc_test_' + randomBytes(4).toString('hex')) : opts.store;
   const state = { auth: makeAuth('right-password') };
-  const app = createApp({ store, auth: store && createAuth(store, async () => state.auth), origins: [SITE], limits: opts.limits });
+  const app = createApp({ store, auth: store && createAuth(store, async () => state.auth, async (k) => k === GOOD_KEY), origins: [SITE], limits: opts.limits });
   const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
   t.after(async () => { server.close(); await store?.close?.(); });
   const call = async (method, path, { body, form, token, origin = SITE } = {}) => {
@@ -59,6 +60,9 @@ test('with MongoDB', { skip: !uri && 'set TEST_MONGODB_URI' }, async (t) => {
     assert.equal((await login('wrong')).status, 401);
     assert.equal((await call('POST', '/api/login', { body: { email: { $ne: 1 }, password: { $ne: 1 } } })).status, 401);
     assert.equal((await call('POST', '/api/registrations', { origin: 'https://evil.test', form: { name: 'x', email: 'a@b.nl' } })).status, 403);
+    for (const publishKey of ['github_pat_' + 'b'.repeat(40), 'x', { $ne: 1 }]) assert.equal((await call('POST', '/api/login', { body: { publishKey } })).status, 401);
+    const viaKey = (await call('POST', '/api/login', { body: { publishKey: GOOD_KEY } })).token;
+    assert.equal((await call('GET', '/api/registrations', { token: viaKey })).status, 200, 'logged in to the portal = no second password');
     const { token } = await login();
     await call('POST', '/api/logout', { token });
     assert.equal((await call('GET', '/api/registrations', { token })).status, 401);

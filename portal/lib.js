@@ -92,9 +92,11 @@ export function updateSession(patch) { const s = getSession(); if (s) store.set(
 export function logout() { store.del(SKEY); }
 
 /* ---------- registrations API (server/ in this repo; the address is `api` in auth.json) ---------- */
+const API_DOWN = 'The registrations can’t be opened right now. Check your internet and try again in a few minutes. Still not working? Ask your website team.';
 export class ApiError extends Error { constructor(message, status) { super(message); this.status = status; } }
 /** Render's free servers sleep: without an answer this keeps trying for about a minute. onWait is called when it has to wait. */
 export async function apiCall(base, path, { method = 'GET', token, body, onWait, tries = 8 } = {}) {
+  if (!base) throw new ApiError(API_DOWN, 0); // `api` is missing in auth.json
   const headers = { Accept: 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body) headers['Content-Type'] = 'application/json';
@@ -103,10 +105,12 @@ export async function apiCall(base, path, { method = 'GET', token, body, onWait,
     let r, j;
     try { r = await fetch(base + path, { method, headers, body: body && JSON.stringify(body), cache: 'no-store' }); j = await r.json(); } catch (_) { continue; }
     if (r.ok && j.ok) return j;
-    throw new ApiError(r.status === 401 ? 'That password isn’t right, or you need to log in again.' : r.status === 429 ? 'Too many tries. Wait 15 minutes and try again.'
-      : j.error === 'database' ? 'The server has no database yet. Add MONGODB_URI in Render.' : r.status === 503 ? 'The server can’t reach the database. Check MongoDB Atlas: is the cluster running, and is network access open?' : 'The server didn’t accept that.', r.status);
+    // the reason is for the developer; the person only needs to know what to do
+    if (r.status !== 401 && r.status !== 429) console.error('Registrations API:', r.status, j.error);
+    throw new ApiError(r.status === 401 ? 'That password isn’t right.' : r.status === 429 ? 'Too many tries. Wait 15 minutes and try again.'
+      : API_DOWN, r.status);
   }
-  throw new ApiError('Couldn’t reach the registrations server. Check your connection and that the service is running in Render.', 0);
+  throw new ApiError(API_DOWN, 0);
 }
 export const wakeApi = (base) => { if (base) fetch(base + '/health').catch(() => {}); };
 

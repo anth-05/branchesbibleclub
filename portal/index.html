@@ -95,7 +95,7 @@ form .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--terraDeep)}
 import { loadAuth, checkLogin, setSession, getSession, apiCall, wakeApi } from './lib.js';
 const f=document.getElementById('login'),err=document.getElementById('err'),btn=f.querySelector('button[type=submit]');
 const pw=document.getElementById('pw'),peek=document.getElementById('peek'),email=document.getElementById('email');
-if(getSession())location.replace('editor/');
+if(getSession())location.replace('editor/'+location.search);
 try{const last=localStorage.getItem('bbc-last-email');if(last)email.value=last}catch(_){}
 peek.addEventListener('click',()=>{const show=pw.type==='password';pw.type=show?'text':'password';peek.setAttribute('aria-pressed',show);peek.setAttribute('aria-label',show?'Hide password':'Show password')});
 const say=m=>{err.textContent=m;err.classList.add('on')};
@@ -110,11 +110,11 @@ f.addEventListener('submit',async e=>{
   auth=auth||await loadAuth();
   const res=await checkLogin(auth,email.value,pw.value);
   if(!res){fails++;await new Promise(r=>setTimeout(r,Math.min(4000,400*2**fails)));say('That email and password don’t match. Try again.');pw.select();return}
-  // open the registrations too; if the server is still waking up, the Registrations tab asks for the password later
-  if(auth.api){const r=await Promise.race([apiCall(auth.api,'/api/login',{method:'POST',body:{email:res.email,password:pw.value},tries:1}).catch(()=>null),new Promise(r=>setTimeout(r,5000,null))]);if(r)res.reg={url:auth.api,token:r.token}}
+  // without a publish key the Registrations tab can't open by itself, so do it here, now that the password is known
+  if(auth.api&&!res.token){const r=await Promise.race([apiCall(auth.api,'/api/login',{method:'POST',body:{email:res.email,password:pw.value},tries:1}).catch(()=>null),new Promise(r=>setTimeout(r,5000,null))]);if(r)res.reg={url:auth.api,token:r.token}}
   setSession(res,f.querySelector('input[type=checkbox]').checked);
   try{localStorage.setItem('bbc-last-email',res.email)}catch(_){}
-  location.replace('editor/');
+  location.replace('editor/'+location.search);
  }catch(x){say('Couldn’t reach the login service. Check your connection, or open the portal through a web server.')}
  finally{btn.disabled=false;btn.textContent='Log in'}
 });

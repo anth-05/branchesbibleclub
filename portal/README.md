@@ -36,18 +36,18 @@ Where edits are stored in `src/site.html`:
    - Repository access: only `branchesbibleclub`
    - Permissions: **Contents: Read and write**
    - An expiry of a year is fine. When it expires, publishing says so: just connect a new one.
-5. Log in to the portal → **Settings → Publishing → Connect GitHub**. Paste the token and type the portal password. The token is locked with the password and saved in `auth.json`. After that, publishing works on every device Raé logs in on.
+5. Log in at `/portal/?setup` (the block is hidden without `?setup`) → **Settings → Publishing → Connect GitHub**. Paste the token and type the portal password. The token is locked with the password and saved in `auth.json`. After that, publishing works on every device Raé logs in on.
 
 ## Registrations
 
-Everyone who fills in the "Join us" form on the website shows up in the **Registrations** tab: name, email, date and page language, newest first. You can copy all email addresses, download the list or remove someone (also from the sheet).
+Everyone who fills in the "Join us" form on the website shows up in the **Registrations** tab: name, email, date and page language, newest first. You can copy all email addresses, download the list or remove someone.
 
 **Never store registrations in this repo: it is public.** They live in MongoDB, behind the small API in `server/`. Setup: `server/README.md`.
 
 - Visitors can only add themselves. Reading and removing needs the portal password, which the server checks against `auth.json`.
-- The server address is `api` in `auth.json`. After connecting, press **Publish**: only then does the form on the website send registrations.
+- The server address is `api` in `auth.json`, and `FORM_ENDPOINT` in `src/site.html` for the form. Another server? Change both. The portal itself shows no setup.
 - The same email address is added once. Nobody gets an automatic email: you send the details yourself.
-- After a password change the tab asks for the new password once.
+- Logged in to the portal = the list opens by itself: the server asks GitHub if the unlocked token may publish to this repo. So everyone with write access to the repo can open the list. Only without a connected token does the tab ask for the password.
 
 ## Login security (read this)
 

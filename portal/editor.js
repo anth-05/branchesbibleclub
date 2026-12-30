@@ -16,6 +16,7 @@ const session = getSession();
 if (!session) location.replace('../');
 
 /* ================= helpers ================= */
+const ASK = 'Still not working? Ask your website team.';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -341,7 +342,7 @@ async function load() {
     showBanner(`${stale ? 'The website changed since your draft. ' : ''}Your unpublished changes from ${new Date(draft.at).toLocaleString()} are back.`, 'Discard draft', discardDraft);
   }
   if (S.source === 'local') showBanner('Editing the local copy of the website. Publishing still sends it to GitHub.', null, null, true);
-  if (S.source === 'site') showBanner('Couldn’t reach GitHub, so this is the published copy. Publishing will still work once GitHub is reachable.', null, null, true);
+  if (S.source === 'site') showBanner('You’re looking at the published website. If publishing doesn’t work, try again in a few minutes.', null, null, true);
   readTheme(); refreshPanels(); render(); updateStatus(); loadMedia();
   $('#loader').classList.add('off');
   loadRegistrations().then(() => regMsg()); // shows the number of new registrations on the tab
@@ -639,36 +640,24 @@ async function uploadFiles(files) {
 /* ---------- settings ---------- */
 const metaDesc = (L) => S.tpl.querySelector(`meta[name="description"][lang="${L}"]`);
 const titleEl = (L) => S.tpl.querySelector(`title[lang="${L}"]`);
-const formScript = () => [...S.tpl.querySelectorAll('script:not([type])')].find((s) => s.textContent.includes('FORM_ENDPOINT'));
 function fillSettings() {
   for (const L of ['en', 'nl']) {
     const up = L === 'en' ? 'En' : 'Nl';
     $('#seoTitle' + up).value = titleEl(L)?.textContent || '';
     $('#seoDesc' + up).value = metaDesc(L)?.getAttribute('content') || '';
   }
-  const m = formScript()?.textContent.match(/const FORM_ENDPOINT='([^']*)'/);
-  $('#formUrl').value = m ? m[1] : '';
   const c = repoConfig();
   $('#cfgOwner').value = c.owner; $('#cfgRepo').value = c.repo; $('#cfgBranch').value = c.branch; $('#repoName').textContent = c.repo;
   $('#accEmail').value = session.email;
   const ok = !!getSession()?.token;
   $('#connState').className = 'conn ' + (ok ? 'ok' : 'no');
   $('#connState').textContent = ok ? `Connected · publishes to ${c.owner}/${c.repo} (${c.branch})` : 'Not connected: you can edit, but not publish yet.';
-  $('#connForm').hidden = ok; $('#disconnect').hidden = !ok;
+  $('#devPublishing').hidden = !SETUP; $('#connForm').hidden = ok; $('#disconnect').hidden = !ok;
 }
 for (const L of ['en', 'nl']) {
   const up = L === 'en' ? 'En' : 'Nl';
   $('#seoTitle' + up).addEventListener('input', (e) => { const t = titleEl(L); if (!t) return; checkpoint('seoT' + L); t.textContent = e.target.value; changed('Changed the page title'); });
   $('#seoDesc' + up).addEventListener('input', (e) => { const m = metaDesc(L); if (!m) return; checkpoint('seoD' + L); m.setAttribute('content', e.target.value); changed('Changed the page description'); });
-}
-$('#formUrl').addEventListener('change', (e) => {
-  const s = formScript(), v = e.target.value.trim();
-  if (v && !/^https:\/\/[^\s'"<>]+$/.test(v)) { toast('Use a full https:// address.'); fillSettings(); return; }
-  if (s) setFormEndpoint(v);
-});
-function setFormEndpoint(v) {
-  const s = formScript(); if (!s) throw new Error('The sign-up form is missing from the page.');
-  checkpoint(); s.textContent = s.textContent.replace(/const FORM_ENDPOINT='[^']*'/, `const FORM_ENDPOINT='${v}'`); changed('Changed the sign-up form address');
 }
 $('#cfgSave').addEventListener('click', () => {
   const c = { owner: $('#cfgOwner').value.trim(), repo: $('#cfgRepo').value.trim(), branch: $('#cfgBranch').value.trim() || 'main' };
@@ -676,7 +665,7 @@ $('#cfgSave').addEventListener('click', () => {
   setRepoConfig(c); location.reload();
 });
 async function saveAuth(mutator, msg) {
-  const tok = getSession()?.token; if (!tok) throw new Error('Connect GitHub first.');
+  const tok = getSession()?.token; if (!tok) throw new Error('This can’t be saved right now. ' + ASK);
   const g = new GitHub(tok, repoConfig());
   const cur = await g.getText('portal/auth.json').then((r) => JSON.parse(r.text)).catch(async (e) => { if (e.status === 404) return loadAuth(); throw e; });
   const next = await mutator(cur);
@@ -714,7 +703,7 @@ $('#pwSave').addEventListener('click', async () => {
     if (n !== n2) throw new Error('The new passwords don’t match.');
     const auth = await loadAuth();
     const res = await checkLogin(auth, session.email, a); if (!res) throw new Error('Your current password isn’t right.');
-    const tok = getSession()?.token || res.token; if (!tok) throw new Error('Connect GitHub first, so the new password can be saved.');
+    const tok = getSession()?.token || res.token; if (!tok) throw new Error('The password can’t be changed right now. ' + ASK);
     updateSession({ token: tok });
     await saveAuth(async (cur) => ({ ...cur, ...(await hashPassword(n)), token: await encryptToken(tok, n) }), 'Portal: change password');
     $('#pwOld').value = $('#pwNew').value = $('#pwNew2').value = '';
@@ -723,46 +712,51 @@ $('#pwSave').addEventListener('click', async () => {
 });
 $('#logout').addEventListener('click', () => {
   const reg = getSession()?.reg; if (reg) fetch(reg.url + '/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + reg.token }, keepalive: true }).catch(() => {});
-  saveDraft(); logout(); location.replace('../'); });
+  saveDraft(); logout(); location.replace('../' + location.search); });
 $('#avatar').addEventListener('click', () => openTab('settings'));
 $('#avatar').textContent = (session.email || 'R')[0].toUpperCase();
 
 /* ---------- registrations (everyone who used the sign-up form; stored in MongoDB by server/) ---------- */
+const SETUP = new URLSearchParams(location.search).has('setup'); // /portal/?setup shows the GitHub connection, for the developer
 const REG = { items: [], state: '', seen: local.get('bbc-reg-seen', ''), req: 0 };
 const regMsg = (t = '', cls = '') => { const m = $('#regMsg'); m.className = 'msg ' + cls; m.textContent = t; };
 function showReg(state) {
   REG.state = state;
-  $('#regListView').hidden = $('#regRefresh').hidden = $('#regAgain').hidden = state !== 'list';
-  $('#regUnlock').hidden = state !== 'locked'; $('#regSetup').hidden = state !== 'setup';
+  $('#regListView').hidden = $('#regRefresh').hidden = state !== 'list';
+  $('#regUnlock').hidden = state !== 'locked';
   regNotes();
 }
 function regNotes() {
-  const conn = getSession()?.reg, notes = [];
-  if (S.tpl && conn && REG.state === 'list' && !S.base.site.includes(`FORM_ENDPOINT='${conn.url}/api/registrations'`))
-    notes.push('The form on the website isn’t switched on yet. Press <b>Publish</b> to start receiving registrations.');
+  const notes = [];
   if (S.tpl && /\[(naam contactpersoon|e-mail|contact name|email)\]/.test(S.tpl.getElementById('privacy')?.textContent || ''))
-    notes.push('The Privacy text still has blanks like <b>[contact name]</b> and <b>[email]</b>. Fill those in before you collect names.');
+    notes.push('The Privacy text still has blanks like <b>[contact name]</b> and <b>[email]</b>. Click the text on the page to fill them in, then publish.');
   $('#regNotes').hidden = !notes.length; $('#regNotes').innerHTML = notes.map((n) => `<p class="warnbox">${n}</p>`).join('');
 }
-async function openRegistrations() {
-  regMsg();
-  if (getSession()?.reg) { showReg('list'); await loadRegistrations(); markSeen(); return; }
-  if (REG.state === 'setup') return regNotes();
-  try { showReg((await loadAuth()).api ? 'locked' : 'setup'); } catch (_) { regMsg('Couldn’t load the portal settings. Check your connection.', 'bad'); }
-}
-async function loadRegistrations() {
-  const conn = getSession()?.reg; if (!conn) return;
+/** Logged in to the portal is enough: the publish key opens the list. The password is only asked when there is no key. */
+let regOpening = null;
+const connectRegistrations = () => (regOpening ??= (async () => {
+  const s = getSession(); if (s?.reg) return true;
+  if (!s?.token) return false;
+  const { api } = await loadAuth();
+  try { updateSession({ reg: { url: api, token: (await apiCall(api, '/api/login', { method: 'POST', body: { publishKey: s.token }, onWait: waking })).token } }); return true; }
+  catch (e) { if (e.status === 401) return false; throw e; }
+})().finally(() => { regOpening = null; }));
+async function openRegistrations() { showReg('list'); await loadRegistrations(); markSeen(); }
+async function loadRegistrations(again) {
   const id = ++REG.req; regMsg('Loading registrations…');
   try {
+    const ok = await connectRegistrations(); if (id !== REG.req) return;
+    if (!ok) { REG.items = []; renderRegistrations(); showReg('locked'); return regMsg(); }
+    const conn = getSession().reg;
     const { items } = await apiCall(conn.url, '/api/registrations', { token: conn.token, onWait: waking }); if (id !== REG.req) return;
-    REG.items = items; regMsg(); renderRegistrations();
+    REG.items = items; $('#regTotal').hidden = false; regMsg(); renderRegistrations();
   } catch (e) {
     if (id !== REG.req) return;
-    if (e.status === 401) { updateSession({ reg: null }); REG.items = []; renderRegistrations(); showReg('locked'); return regMsg(); }
+    if (e.status === 401) { updateSession({ reg: null }); if (!again) return loadRegistrations(true); } // expired: open it again once
     regMsg(e.message, 'bad');
   }
 }
-const waking = () => regMsg('The server is waking up. This can take a minute…');
+const waking = () => regMsg('Opening the list. This can take a minute…');
 function markSeen() {
   if ($('#p-registrations').hidden || !REG.items.length) return;
   local.set('bbc-reg-seen', REG.items[0].date); $('#regCount').hidden = true; // the “new” labels stay until the next visit
@@ -776,7 +770,6 @@ function renderRegistrations() {
   $('#regs').innerHTML = REG.items.map((r) => `<li><span class="who"><b>${esc(r.name)}${r.date > REG.seen ? '<span class="new">new</span>' : ''}</b><a href="mailto:${esc(encodeURIComponent(r.email).replace("%40", "@"))}">${esc(r.email)}</a><small>${esc(regDate(r.date))} · ${r.lang === 'nl' ? 'Dutch' : 'English'} page</small></span><button class="icon-btn del" type="button" data-reg="${esc(r.id)}" aria-label="Remove ${esc(r.name)}" title="Remove">${TRASH}</button></li>`).join('');
 }
 $('#regRefresh').addEventListener('click', async () => { await loadRegistrations(); markSeen(); });
-$('#regAgain').addEventListener('click', () => { regMsg(); showReg('setup'); });
 $('#regCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(REG.items.map((r) => r.email).join(', ')); toast('Copied. Paste them in BCC, so nobody sees the others.'); } catch (_) { toast('Copying didn’t work in this browser. Use Download list.'); }
 });
@@ -802,18 +795,6 @@ regForm('#regUnlock', async () => {
   const reg = await regLogin((await loadAuth()).api, $('#regUnlockPw').value);
   updateSession({ reg }); $('#regUnlockPw').value = ''; await openRegistrations();
 });
-regForm('#regConnect', async () => {
-  const pw = $('#regPw').value; let url;
-  try { url = new URL($('#regUrl').value.trim()); } catch (_) {}
-  if (!url || (url.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(url.hostname))) throw new Error('Paste the full server address. It starts with https://.');
-  if (!pw) throw new Error('Type your portal password.');
-  if (!getSession()?.token) throw new Error('Connect GitHub first, in Settings.');
-  const reg = await regLogin(url.origin, pw);
-  await saveAuth((a) => ({ ...a, api: reg.url }), 'Portal: connect registrations');
-  updateSession({ reg }); setFormEndpoint(reg.url + '/api/registrations'); fillSettings();
-  $('#regPw').value = $('#regUrl').value = ''; await openRegistrations();
-});
-
 /* ================= selection & inspector ================= */
 function kindOf(t) {
   if (!t) return '';
@@ -1055,10 +1036,10 @@ $('#publish').addEventListener('click', () => {
   stopEditing(true);
   if (!isDirty()) return dialog('Nothing to publish', '<p>The website already matches what you see here.</p>', [['OK', '']]);
   const tok = getSession()?.token;
-  if (!tok) return dialog('Connect GitHub first', '<p>To publish, the portal needs a GitHub access token. You add it once in Settings; after that it works on every device you log in on.</p>', [['Not now', 'ghost'], ['Open Settings', '', () => openTab('settings')]]);
+  if (!tok) return dialog('Publishing isn’t available yet', `<p>Ask your website team to switch it on.</p><p class="hint">Your changes are saved here as a draft.</p>`, [['OK', '']]);
   const list = [...S.changes].slice(-12).map((c) => `<li>${esc(c)}</li>`).join('') || '<li>Changes to the page</li>';
   const c = repoConfig();
-  dialog('Publish your changes?', `<p>Your edits go live for everyone on the English and Dutch site, usually within 2 minutes.</p><ul>${list}</ul>${S.source !== 'github' ? '<p class="hint">You’re editing a local copy. Publishing replaces the files on GitHub with this version.</p>' : ''}<p class="hint">Publishes to ${esc(c.owner)}/${esc(c.repo)} · ${esc(c.branch)}</p>`,
+  dialog('Publish your changes?', `<p>Your edits go live for everyone on the English and Dutch site, usually within 2 minutes.</p><ul>${list}</ul>${S.source !== 'github' ? '<p class="hint">You’re editing a local copy. Publishing replaces the files on GitHub with this version.</p>' : ''}${SETUP ? `<p class="hint">Publishes to ${esc(c.owner)}/${esc(c.repo)} · ${esc(c.branch)}</p>` : ''}`,
     [['Not yet', 'ghost'], ['Publish now', '', () => publish(false)]]);
 });
 async function publish(force) {
@@ -1087,8 +1068,8 @@ async function publish(force) {
     updateStatus(); renderMedia(); regNotes(); $('#banner').hidden = true;
     dialog('Published ✦', '<p>Your changes are saved. The website updates itself in a few minutes.</p>', [['Done', '']]);
   } catch (e) {
-    setStatus('Publishing failed', 'err');
-    dialog('Publishing didn’t work', `<p>${esc(e.status === 401 ? 'GitHub no longer accepts the token. Connect a new one in Settings.' : e.status === 403 || e.status === 404 ? 'The token isn’t allowed to write to this repository. Check its permissions.' : e.message)}</p><p class="hint">Your changes are still saved here as a draft.</p>`, [['OK', '']]);
+    console.error('Publishing:', e.status, e.message); setStatus('Publishing failed', 'err');
+    dialog('Publishing didn’t work', `<p>${esc([401, 403, 404].includes(e.status) ? 'The portal’s access has expired. Ask your website team.' : 'Check your internet and try again in a few minutes. ' + ASK)}</p><p class="hint">Your changes are still saved here as a draft.</p>`, [['OK', '']]);
   } finally { $('#publish').disabled = false; }
   return true;
 }
