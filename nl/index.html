@@ -296,11 +296,11 @@ footer .fine a{padding:12px 0;color:#F3E6D4;text-decoration:underline;text-under
   <div><p class="note">er staat een kop koffie voor je klaar</p><h2 id="kom-h">Kom erbij</h2><p class="intro">Laat je naam en e-mail achter. We sturen je de tijd, het adres en de datum van de volgende donderdag.</p>
    <dl><div><dt>Wanneer</dt><dd>Om de week op donderdag</dd></div><div><dt>Waar</dt><dd>Tijd en adres sturen we je per mail</dd></div><div><dt>Wat neem je mee</dt><dd>Je Bijbel, een notitieboekje en jezelf</dd></div></dl>
   </div>
-  <form id="f" novalidate><label>Je naam<input name="name" type="text" autocomplete="name" required maxlength="80"></label><label>E-mail<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120"></label><input name="_gotcha" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden><button class="btn" type="submit">Stuur mij de details</button><p id="msg" role="status" aria-live="polite"></p><p class="fine-print">We gebruiken je naam en e-mail alleen om je uit te nodigen voor BBC en delen ze met niemand. <a href="#privacy">Privacy</a></p></form>
+  <form id="f" novalidate><label>Je naam<input name="name" type="text" autocomplete="name" required maxlength="80"></label><label>E-mail<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="120"></label><button class="btn" type="submit">Stuur mij de details</button><p id="msg" role="status" aria-live="polite"></p><p class="fine-print">We gebruiken je naam en e-mail alleen om je uit te nodigen voor BBC en delen ze met niemand. <a href="#privacy">Privacy</a></p></form>
  </div></div></section>
  <section class="privacy" id="privacy" aria-labelledby="privacy-h"><div class="wrap"><div class="in">
   <h2 id="privacy-h">Privacy</h2>
-  <p lang="nl">Branches Bible Club ([naam contactpersoon], [e-mail]) verwerkt je naam en e-mailadres alleen om je over bijeenkomsten te informeren. Omdat aanmelding iets zegt over je geloof, gaan we er extra zorgvuldig mee om: alleen de organisatoren zien je gegevens, we delen ze niet buiten de kring en deze site gebruikt geen tracking of cookies. Aanmeldingen staan in een afgeschermde database; onze hostingpartijen (Render en MongoDB) verwerken ze alleen in onze opdracht. We bewaren je gegevens tot je je afmeldt, of uiterlijk 12 maanden na je laatste bijeenkomst. Je kunt altijd inzage, correctie of verwijdering vragen via [e-mail]. Klachten kun je indienen bij de Autoriteit Persoonsgegevens.</p>
+  <p lang="nl">Branches Bible Club ([naam contactpersoon], [e-mail]) verwerkt je naam en e-mailadres alleen om je over bijeenkomsten te informeren. Omdat aanmelding iets zegt over je geloof, gaan we er extra zorgvuldig mee om: alleen de organisatoren zien je gegevens, we delen ze niet buiten de kring en deze site gebruikt geen tracking of cookies. We bewaren je gegevens tot je je afmeldt, of uiterlijk 12 maanden na je laatste bijeenkomst. Je kunt altijd inzage, correctie of verwijdering vragen via [e-mail]. Klachten kun je indienen bij de Autoriteit Persoonsgegevens.</p>
  </div></div></section>
 </main>
 <footer><div class="wrap">
@@ -310,11 +310,11 @@ footer .fine a{padding:12px 0;color:#F3E6D4;text-decoration:underline;text-under
 </div></footer>
 <button class="totop" type="button" id="totop" aria-label="Naar boven"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 <script>
-/* Sign-up form: set from the portal (Registrations tab). Empty = honest preview notice. */
-const FORM_ENDPOINT='https://branches-bible-club-api.onrender.com/api/registrations';
+/* Sign-up form: paste your form service URL here (e.g. https://formspree.io/f/xxxx). Empty = honest preview notice. */
+const FORM_ENDPOINT='';
 const NL=document.documentElement.lang==='nl';
-const T=NL?{missing:'Vul je naam en een geldig e-mailadres in.',sending:'Even versturen…',wake:'Nog even geduld, dit kan een minuutje duren…',ok:n=>'Dank je, '+n+'! We mailen je de tijd en het adres van de volgende donderdag.',err:'Dat lukte niet. Probeer het later nog eens.',preview:'Aanmelden via deze site werkt nog niet. Vraag de organisatoren van BBC gerust rechtstreeks naar de volgende donderdag.'}
- :{missing:'Please fill in your name and a valid email address.',sending:'Sending…',wake:'Hang on, this can take a minute…',ok:n=>'Thanks, '+n+'! We’ll email you the time and the link to join the next Thursday.',err:'That didn’t go through. Please try again later.',preview:'Signing up through this site isn’t live yet. Feel free to ask the BBC organisers directly about the next Thursday.'};
+const T=NL?{missing:'Vul je naam en een geldig e-mailadres in.',sending:'Even versturen…',ok:n=>'Dank je, '+n+'! We mailen je de tijd en het adres van de volgende donderdag.',err:'Dat lukte niet. Probeer het later nog eens.',preview:'Aanmelden via deze site werkt nog niet. Vraag de organisatoren van BBC gerust rechtstreeks naar de volgende donderdag.'}
+ :{missing:'Please fill in your name and a valid email address.',sending:'Sending…',ok:n=>'Thanks, '+n+'! We’ll email you the time and address of the next Thursday.',err:'That didn’t go through. Please try again later.',preview:'Signing up through this site isn’t live yet. Feel free to ask the BBC organisers directly about the next Thursday.'};
 /* decorative calendar: every other Thursday circled */
 const calEl=document.getElementById('cal');
 if(calEl)calEl.innerHTML=Array.from({length:12},(_,i)=>'<span class="day'+(i%2===0?' on':'')+'">'+(NL?'do':'th')+(i%2===0?'<svg><use href="#ring"/></svg>':'')+'</span>').join('');
@@ -327,19 +327,15 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
 const tt=document.getElementById('totop');
 let formInView=false;const showTT=()=>tt&&tt.classList.toggle('on',scrollY>innerHeight*.9&&!formInView);
 addEventListener('scroll',showTT,{passive:true});
-if('IntersectionObserver' in window&&document.getElementById('f'))new IntersectionObserver(([e])=>{formInView=e.isIntersecting;showTT();if(formInView)wakeForm()}).observe(document.getElementById('f'));
+if('IntersectionObserver' in window&&document.getElementById('f'))new IntersectionObserver(([e])=>{formInView=e.isIntersecting;showTT()}).observe(document.getElementById('f'));
 tt&&tt.addEventListener('click',()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});document.querySelector('.brand').focus({preventScroll:true})});
-/* form. A free server sleeps when nobody uses it: wake it when the form comes into view, and keep trying for about a minute. */
-let woken=false;function wakeForm(){if(woken||!FORM_ENDPOINT.endsWith('/api/registrations'))return;woken=true;fetch(new URL('/health',FORM_ENDPOINT)).catch(()=>{})}
-async function sendForm(body){for(let i=0;i<8;i++){if(i){msg.textContent=T.wake;await new Promise(r=>setTimeout(r,8000))}
- const d=await fetch(FORM_ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body}).then(r=>r.json().then(j=>({ok:r.ok&&j.ok!==false}))).catch(()=>null);
- if(d)return d.ok}return false}
+/* form */
 const f=document.getElementById('f'),msg=document.getElementById('msg');
 if(f)f.addEventListener('submit',async e=>{e.preventDefault();
  if(!f.checkValidity()){msg.textContent=T.missing;(f.querySelector(':invalid')||f).focus();return}
  if(!FORM_ENDPOINT){msg.textContent=T.preview;return}
  const btn=f.querySelector('button');btn.disabled=true;msg.textContent=T.sending;
- try{const body=new URLSearchParams(new FormData(f));body.append('lang',NL?'nl':'en');if(!await sendForm(body))throw 0;msg.textContent=T.ok(f.elements.namedItem('name').value.trim().split(' ')[0]);f.reset()}
+ try{const r=await fetch(FORM_ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:new FormData(f)});if(!r.ok)throw 0;msg.textContent=T.ok(f.elements.namedItem('name').value.trim().split(' ')[0]);f.reset()}
  catch(_){msg.textContent=T.err}finally{btn.disabled=false}});
 </script>
 </body>
