@@ -114,6 +114,11 @@ export async function apiCall(base, path, { method = 'GET', token, body, onWait,
 }
 export const wakeApi = (base) => { if (base) fetch(base + '/health').catch(() => {}); };
 
+/** Hands the password from the login page to the editor, in this tab only. takePassed() deletes it at once. */
+const PASS = 'bbc-pass';
+export const passOn = (password) => { try { sessionStorage.setItem(PASS, password); } catch (_) {} };
+export function takePassed() { try { const p = sessionStorage.getItem(PASS); sessionStorage.removeItem(PASS); return p; } catch (_) { return null; } }
+
 /* ---------- GitHub REST API ---------- */
 export class GitHub {
   constructor(token, cfg = repoConfig()) { this.token = token; this.cfg = cfg; }

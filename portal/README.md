@@ -47,7 +47,7 @@ Everyone who fills in the "Join us" form on the website shows up in the **Regist
 - Visitors can only add themselves. Reading and removing needs the portal password, which the server checks against `auth.json`.
 - The server address is `api` in `auth.json`, and `FORM_ENDPOINT` in `src/site.html` for the form. Another server? Change both. The portal itself shows no setup.
 - The same email address is added once. Nobody gets an automatic email: you send the details yourself.
-- Logged in to the portal = the list opens by itself: the server asks GitHub if the unlocked token may publish to this repo. So everyone with write access to the repo can open the list. Only without a connected token does the tab ask for the password.
+- Logged in to the portal = the list opens by itself, for 30 days. The login page hands the password to the editor once. After that the server asks GitHub if the unlocked token may publish to this repo. So everyone with write access to the repo can open the list. Only if both fail does the tab ask for the password.
 
 ## Login security (read this)
 

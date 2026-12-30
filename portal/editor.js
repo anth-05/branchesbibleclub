@@ -9,9 +9,10 @@
 
    Every element in the template gets a temporary data-tid="N" so a click in the preview can be
    traced back to the template. The ids are stripped before publishing. */
-import { getSession, logout, updateSession, loadAuth, checkLogin, hashPassword, encryptToken, apiCall,
+import { getSession, logout, updateSession, loadAuth, checkLogin, hashPassword, encryptToken, apiCall, takePassed,
          GitHub, repoConfig, setRepoConfig, local, utf8ToB64, b64 } from './lib.js';
 
+let passed = takePassed(); // typed a moment ago on the login page; only kept until the registrations are open
 const session = getSession();
 if (!session) location.replace('../');
 
@@ -732,14 +733,18 @@ function regNotes() {
     notes.push('The Privacy text still has blanks like <b>[contact name]</b> and <b>[email]</b>. Click the text on the page to fill them in, then publish.');
   $('#regNotes').hidden = !notes.length; $('#regNotes').innerHTML = notes.map((n) => `<p class="warnbox">${n}</p>`).join('');
 }
-/** Logged in to the portal is enough: the publish key opens the list. The password is only asked when there is no key. */
+/** Logged in to the portal is enough: the password from the login page opens the list, and after that the publish key. */
 let regOpening = null;
 const connectRegistrations = () => (regOpening ??= (async () => {
-  const s = getSession(); if (s?.reg) return true;
-  if (!s?.token) return false;
+  const s = getSession(); if (!s) return false; if (s.reg) return true;
+  const tries = [passed && { email: s.email, password: passed }, s.token && { publishKey: s.token }].filter(Boolean);
+  if (!tries.length) return false;
   const { api } = await loadAuth();
-  try { updateSession({ reg: { url: api, token: (await apiCall(api, '/api/login', { method: 'POST', body: { publishKey: s.token }, onWait: waking })).token } }); return true; }
-  catch (e) { if (e.status === 401) return false; throw e; }
+  for (const body of tries) {
+    try { const { token } = await apiCall(api, '/api/login', { method: 'POST', body, onWait: waking }); passed = null; updateSession({ reg: { url: api, token } }); return true; }
+    catch (e) { if (e.status !== 401) throw e; }
+  }
+  passed = null; return false;
 })().finally(() => { regOpening = null; }));
 async function openRegistrations() { showReg('list'); await loadRegistrations(); markSeen(); }
 async function loadRegistrations(again) {
