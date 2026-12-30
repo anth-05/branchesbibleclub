@@ -311,10 +311,10 @@ footer .fine a{padding:12px 0;color:#F3E6D4;text-decoration:underline;text-under
 <button class="totop" type="button" id="totop" aria-label="Naar boven"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 <script>
 /* Sign-up form: set from the portal (Registrations tab). Empty = honest preview notice. */
-const FORM_ENDPOINT='';
+const FORM_ENDPOINT='https://branches-bible-club-api.onrender.com/api/registrations';
 const NL=document.documentElement.lang==='nl';
 const T=NL?{missing:'Vul je naam en een geldig e-mailadres in.',sending:'Even versturen…',wake:'Nog even geduld, dit kan een minuutje duren…',ok:n=>'Dank je, '+n+'! We mailen je de tijd en het adres van de volgende donderdag.',err:'Dat lukte niet. Probeer het later nog eens.',preview:'Aanmelden via deze site werkt nog niet. Vraag de organisatoren van BBC gerust rechtstreeks naar de volgende donderdag.'}
- :{missing:'Please fill in your name and a valid email address.',sending:'Sending…',wake:'Hang on, this can take a minute…',ok:n=>'Thanks, '+n+'! We’ll email you the time and address of the next Thursday.',err:'That didn’t go through. Please try again later.',preview:'Signing up through this site isn’t live yet. Feel free to ask the BBC organisers directly about the next Thursday.'};
+ :{missing:'Please fill in your name and a valid email address.',sending:'Sending…',wake:'Hang on, this can take a minute…',ok:n=>'Thanks, '+n+'! We’ll email you the time and the link to join the next Thursday.',err:'That didn’t go through. Please try again later.',preview:'Signing up through this site isn’t live yet. Feel free to ask the BBC organisers directly about the next Thursday.'};
 /* decorative calendar: every other Thursday circled */
 const calEl=document.getElementById('cal');
 if(calEl)calEl.innerHTML=Array.from({length:12},(_,i)=>'<span class="day'+(i%2===0?' on':'')+'">'+(NL?'do':'th')+(i%2===0?'<svg><use href="#ring"/></svg>':'')+'</span>').join('');

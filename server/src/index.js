@@ -1,13 +1,15 @@
 import { createApp } from './app.js';
 import { createAuth, createAuthLoader } from './auth.js';
+import { readMongoUri } from './config.js';
 import { createStore } from './db.js';
 
-const { MONGODB_URI, MONGODB_DB = 'bbc', PORT = 3000,
+const { MONGODB_DB = 'bbc', PORT = 3000,
   AUTH_URL = 'https://branchesbibleclub.nl/portal/auth.json',
   ALLOWED_ORIGINS = 'https://branchesbibleclub.nl,https://www.branchesbibleclub.nl' } = process.env;
 
-const store = MONGODB_URI ? createStore(MONGODB_URI, MONGODB_DB) : null;
-if (!store) console.warn('MONGODB_URI is not set: registrations are off until you add it.');
+const { uri, problem } = readMongoUri(process.env.MONGODB_URI);
+const store = uri ? createStore(uri, MONGODB_DB) : null;
+if (!store) console.error('Registrations are off. ' + problem);
 else store.ping().then(() => console.log('MongoDB connected'), (e) => console.error('MongoDB not reachable yet:', e.message));
 
 const app = createApp({ store, auth: store && createAuth(store, createAuthLoader(AUTH_URL)), origins: ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean) });
