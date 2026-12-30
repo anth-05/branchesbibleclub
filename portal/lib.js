@@ -62,7 +62,7 @@ async function decryptToken(t, password) {
 
 /* ---------- auth.json ---------- */
 export async function loadAuth() {
-  const r = await fetch('auth.json?t=' + Date.now(), { cache: 'no-store' });
+  const r = await fetch(new URL('auth.json?t=' + Date.now(), import.meta.url), { cache: 'no-store' });
   if (!r.ok) throw new Error('auth.json not found');
   return r.json();
 }
@@ -84,12 +84,31 @@ export function getSession() {
   if (!s || !s.email || (s.exp && Date.now() > s.exp)) return null;
   return s;
 }
-export function setSession({ email, token }, keep) {
+export function setSession({ email, token, reg }, keep) {
   store.del(SKEY);
-  store.set(SKEY, { email, token: token || null, keep: !!keep, exp: Date.now() + (keep ? 30 : 1) * 864e5 }, keep);
+  store.set(SKEY, { email, token: token || null, reg: reg || null, keep: !!keep, exp: Date.now() + (keep ? 30 : 1) * 864e5 }, keep);
 }
 export function updateSession(patch) { const s = getSession(); if (s) store.set(SKEY, { ...s, ...patch }, s.keep); }
 export function logout() { store.del(SKEY); }
+
+/* ---------- registrations API (server/ in this repo; the address is `api` in auth.json) ---------- */
+export class ApiError extends Error { constructor(message, status) { super(message); this.status = status; } }
+/** Render's free servers sleep: without an answer this keeps trying for about a minute. onWait is called when it has to wait. */
+export async function apiCall(base, path, { method = 'GET', token, body, onWait, tries = 8 } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body) headers['Content-Type'] = 'application/json';
+  for (let i = 0; i < tries; i++) {
+    if (i) { onWait?.(); await new Promise((r) => setTimeout(r, 8000)); }
+    let r, j;
+    try { r = await fetch(base + path, { method, headers, body: body && JSON.stringify(body), cache: 'no-store' }); j = await r.json(); } catch (_) { continue; }
+    if (r.ok && j.ok) return j;
+    throw new ApiError(r.status === 401 ? 'That password isn’t right, or you need to log in again.' : r.status === 429 ? 'Too many tries. Wait 15 minutes and try again.'
+      : j.error === 'database' ? 'The server has no database yet. Add MONGODB_URI in Render.' : r.status === 503 ? 'The server can’t reach the database. Check MongoDB Atlas: is the cluster running, and is network access open?' : 'The server didn’t accept that.', r.status);
+  }
+  throw new ApiError('Couldn’t reach the registrations server. Check your connection and that the service is running in Render.', 0);
+}
+export const wakeApi = (base) => { if (base) fetch(base + '/health').catch(() => {}); };
 
 /* ---------- GitHub REST API ---------- */
 export class GitHub {

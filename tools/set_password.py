@@ -20,11 +20,13 @@ if len(pw) < 12:
 salt = os.urandom(16)
 h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, ITER, 32)
 out = Path(__file__).resolve().parent.parent / "portal" / "auth.json"
+api = json.loads(out.read_text()).get("api") if out.exists() else None  # address of the registrations server
 out.write_text(json.dumps({
     "email": email,
     "salt": base64.b64encode(salt).decode(),
     "iter": ITER,
     "hash": base64.b64encode(h).decode(),
     "token": None,
+    **({"api": api} if api else {}),
 }, indent=2) + "\n")
 print("wrote", out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out)

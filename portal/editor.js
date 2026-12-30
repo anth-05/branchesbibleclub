@@ -9,11 +9,11 @@
 
    Every element in the template gets a temporary data-tid="N" so a click in the preview can be
    traced back to the template. The ids are stripped before publishing. */
-import { getSession, logout, updateSession, loadAuth, checkLogin, hashPassword, encryptToken,
+import { getSession, logout, updateSession, loadAuth, checkLogin, hashPassword, encryptToken, apiCall,
          GitHub, repoConfig, setRepoConfig, local, utf8ToB64, b64 } from './lib.js';
 
 const session = getSession();
-if (!session) location.replace('index.html');
+if (!session) location.replace('../');
 
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,7 +39,7 @@ const PRESETS = [
 ];
 const DEFAULT_FONTS = { head: 'Newsreader', body: 'Figtree', hand: 'Shantell Sans' };
 const LOCAL_ASSETS = ['assets/branches-bible-club-vrouwen-bijbelstudie.webp', 'assets/branches-bible-club-vrouwen-bijbelstudie.jpg', 'assets/logo.png', 'assets/og-en.jpg', 'assets/og-nl.jpg'];
-const ROOT_URL = new URL('../', location.href).href;
+const ROOT_URL = new URL('../', import.meta.url).href;
 const EDITABLE = 'h1,h2,h3,h4,p,li,a,button,img,blockquote,q,figcaption,dt,dd,summary,small,b,strong,label';
 const BLOCK = 'section,header,footer,article,aside,figure,form,details,dl,ol,ul,div,hr';
 
@@ -323,7 +323,7 @@ async function load() {
     site = a.text; siteSha = a.sha; lessons = b.text; lessonsSha = b.sha; S.source = 'github';
   } catch (e) {
     try {
-      const [a, b] = await Promise.all([fetch('../src/site.html', { cache: 'no-store' }), fetch('../src/lessons.json', { cache: 'no-store' })]);
+      const [a, b] = await Promise.all([fetch(ROOT_URL + 'src/site.html', { cache: 'no-store' }), fetch(ROOT_URL + 'src/lessons.json', { cache: 'no-store' })]);
       if (!a.ok || !b.ok) throw new Error('missing');
       site = await a.text(); lessons = await b.text(); S.source = local_ ? 'local' : 'site';
     } catch (_) {
@@ -344,6 +344,7 @@ async function load() {
   if (S.source === 'site') showBanner('Couldn’t reach GitHub, so this is the published copy. Publishing will still work once GitHub is reachable.', null, null, true);
   readTheme(); refreshPanels(); render(); updateStatus(); loadMedia();
   $('#loader').classList.add('off');
+  loadRegistrations().then(() => regMsg()); // shows the number of new registrations on the tab
 }
 function showBanner(text, action, fn, append) {
   const b = $('#banner'); b.hidden = false;
@@ -368,6 +369,7 @@ function openTab(name) {
   $$('.rail [role=tab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === name)));
   $$('.panel [role=tabpanel]').forEach((p) => (p.hidden = p.id !== 'p-' + name));
   $('#panel').classList.add('open');
+  if (name === 'registrations') openRegistrations();
 }
 $$('.rail [role=tab]').forEach((b) => b.addEventListener('click', () => {
   const wasOn = b.getAttribute('aria-selected') === 'true' && $('#panel').classList.contains('open');
@@ -662,8 +664,12 @@ for (const L of ['en', 'nl']) {
 $('#formUrl').addEventListener('change', (e) => {
   const s = formScript(), v = e.target.value.trim();
   if (v && !/^https:\/\/[^\s'"<>]+$/.test(v)) { toast('Use a full https:// address.'); fillSettings(); return; }
-  if (!s) return; checkpoint(); s.textContent = s.textContent.replace(/const FORM_ENDPOINT='[^']*'/, `const FORM_ENDPOINT='${v}'`); changed('Changed the sign-up form address');
+  if (s) setFormEndpoint(v);
 });
+function setFormEndpoint(v) {
+  const s = formScript(); if (!s) throw new Error('The sign-up form is missing from the page.');
+  checkpoint(); s.textContent = s.textContent.replace(/const FORM_ENDPOINT='[^']*'/, `const FORM_ENDPOINT='${v}'`); changed('Changed the sign-up form address');
+}
 $('#cfgSave').addEventListener('click', () => {
   const c = { owner: $('#cfgOwner').value.trim(), repo: $('#cfgRepo').value.trim(), branch: $('#cfgBranch').value.trim() || 'main' };
   if (!c.owner || !c.repo) return toast('Fill in owner and repository.');
@@ -715,9 +721,98 @@ $('#pwSave').addEventListener('click', async () => {
     out.className = 'msg good'; out.textContent = 'Saved. Use the new password next time (live in about a minute).';
   } catch (e) { out.className = 'msg bad'; out.textContent = e.message; }
 });
-$('#logout').addEventListener('click', () => { saveDraft(); logout(); location.replace('index.html'); });
+$('#logout').addEventListener('click', () => {
+  const reg = getSession()?.reg; if (reg) fetch(reg.url + '/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + reg.token }, keepalive: true }).catch(() => {});
+  saveDraft(); logout(); location.replace('../'); });
 $('#avatar').addEventListener('click', () => openTab('settings'));
 $('#avatar').textContent = (session.email || 'R')[0].toUpperCase();
+
+/* ---------- registrations (everyone who used the sign-up form; stored in MongoDB by server/) ---------- */
+const REG = { items: [], state: '', seen: local.get('bbc-reg-seen', ''), req: 0 };
+const regMsg = (t = '', cls = '') => { const m = $('#regMsg'); m.className = 'msg ' + cls; m.textContent = t; };
+function showReg(state) {
+  REG.state = state;
+  $('#regListView').hidden = $('#regRefresh').hidden = $('#regAgain').hidden = state !== 'list';
+  $('#regUnlock').hidden = state !== 'locked'; $('#regSetup').hidden = state !== 'setup';
+  regNotes();
+}
+function regNotes() {
+  const conn = getSession()?.reg, notes = [];
+  if (S.tpl && conn && REG.state === 'list' && !S.base.site.includes(`FORM_ENDPOINT='${conn.url}/api/registrations'`))
+    notes.push('The form on the website isn’t switched on yet. Press <b>Publish</b> to start receiving registrations.');
+  if (S.tpl && /\[(naam contactpersoon|e-mail|contact name|email)\]/.test(S.tpl.getElementById('privacy')?.textContent || ''))
+    notes.push('The Privacy text still has blanks like <b>[contact name]</b> and <b>[email]</b>. Fill those in before you collect names.');
+  $('#regNotes').hidden = !notes.length; $('#regNotes').innerHTML = notes.map((n) => `<p class="warnbox">${n}</p>`).join('');
+}
+async function openRegistrations() {
+  regMsg();
+  if (getSession()?.reg) { showReg('list'); await loadRegistrations(); markSeen(); return; }
+  if (REG.state === 'setup') return regNotes();
+  try { showReg((await loadAuth()).api ? 'locked' : 'setup'); } catch (_) { regMsg('Couldn’t load the portal settings. Check your connection.', 'bad'); }
+}
+async function loadRegistrations() {
+  const conn = getSession()?.reg; if (!conn) return;
+  const id = ++REG.req; regMsg('Loading registrations…');
+  try {
+    const { items } = await apiCall(conn.url, '/api/registrations', { token: conn.token, onWait: waking }); if (id !== REG.req) return;
+    REG.items = items; regMsg(); renderRegistrations();
+  } catch (e) {
+    if (id !== REG.req) return;
+    if (e.status === 401) { updateSession({ reg: null }); REG.items = []; renderRegistrations(); showReg('locked'); return regMsg(); }
+    regMsg(e.message, 'bad');
+  }
+}
+const waking = () => regMsg('The server is waking up. This can take a minute…');
+function markSeen() {
+  if ($('#p-registrations').hidden || !REG.items.length) return;
+  local.set('bbc-reg-seen', REG.items[0].date); $('#regCount').hidden = true; // the “new” labels stay until the next visit
+}
+function regDate(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+function renderRegistrations() {
+  const n = REG.items.length, seen = local.get('bbc-reg-seen', ''), fresh = REG.items.filter((r) => r.date > seen).length;
+  $('#regCount').hidden = !fresh; $('#regCount').textContent = fresh; $('#regCount').setAttribute('aria-label', fresh + ' new');
+  $('#regTotal').textContent = n ? `${n} ${n === 1 ? 'person has' : 'people have'} registered. Newest first.` : 'No registrations yet. As soon as someone fills in “Join us” on the website, they show up here.';
+  $('#regTools').hidden = !n;
+  $('#regs').innerHTML = REG.items.map((r) => `<li><span class="who"><b>${esc(r.name)}${r.date > REG.seen ? '<span class="new">new</span>' : ''}</b><a href="mailto:${esc(encodeURIComponent(r.email).replace("%40", "@"))}">${esc(r.email)}</a><small>${esc(regDate(r.date))} · ${r.lang === 'nl' ? 'Dutch' : 'English'} page</small></span><button class="icon-btn del" type="button" data-reg="${esc(r.id)}" aria-label="Remove ${esc(r.name)}" title="Remove">${TRASH}</button></li>`).join('');
+}
+$('#regRefresh').addEventListener('click', async () => { await loadRegistrations(); markSeen(); });
+$('#regAgain').addEventListener('click', () => { regMsg(); showReg('setup'); });
+$('#regCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(REG.items.map((r) => r.email).join(', ')); toast('Copied. Paste them in BCC, so nobody sees the others.'); } catch (_) { toast('Copying didn’t work in this browser. Use Download list.'); }
+});
+$('#regCsv').addEventListener('click', () => {
+  const cell = (v) => '"' + String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const csv = '\ufeff' + [['Name', 'Email', 'Registered', 'Language'], ...REG.items.map((r) => [r.name, r.email, regDate(r.date), r.lang])].map((x) => x.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bbc-registrations.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#regs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-reg]'), r = b && REG.items.find((x) => x.id === b.dataset.reg); if (!r) return;
+  dialog('Remove this registration?', `<p>${esc(r.name)} (${esc(r.email)}) is deleted from the database. This can’t be undone.</p>`, [['Keep', 'ghost'], ['Remove', '', async () => {
+    try { const c = getSession().reg; await apiCall(c.url, '/api/registrations/' + r.id, { method: 'DELETE', token: c.token }); REG.items = REG.items.filter((x) => x !== r); renderRegistrations(); toast('Removed'); } catch (x) { regMsg(x.message, 'bad'); }
+  }]]);
+});
+const regLogin = async (url, password) => ({ url, token: (await apiCall(url, '/api/login', { method: 'POST', body: { email: session.email, password }, onWait: waking })).token });
+/** one request at a time: the server can take a minute to wake up */
+const regForm = (sel, fn) => $(sel).addEventListener('submit', async (e) => {
+  e.preventDefault(); const b = $('button', e.target); if (b.disabled) return;
+  b.disabled = true; regMsg('Checking…');
+  try { await fn(); } catch (x) { regMsg(x.message, 'bad'); } finally { b.disabled = false; }
+});
+regForm('#regUnlock', async () => {
+  const reg = await regLogin((await loadAuth()).api, $('#regUnlockPw').value);
+  updateSession({ reg }); $('#regUnlockPw').value = ''; await openRegistrations();
+});
+regForm('#regConnect', async () => {
+  const pw = $('#regPw').value; let url;
+  try { url = new URL($('#regUrl').value.trim()); } catch (_) {}
+  if (!url || (url.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(url.hostname))) throw new Error('Paste the full server address. It starts with https://.');
+  if (!pw) throw new Error('Type your portal password.');
+  if (!getSession()?.token) throw new Error('Connect GitHub first, in Settings.');
+  const reg = await regLogin(url.origin, pw);
+  await saveAuth((a) => ({ ...a, api: reg.url }), 'Portal: connect registrations');
+  updateSession({ reg }); setFormEndpoint(reg.url + '/api/registrations'); fillSettings();
+  $('#regPw').value = $('#regUrl').value = ''; await openRegistrations();
+});
 
 /* ================= selection & inspector ================= */
 function kindOf(t) {
@@ -989,7 +1084,7 @@ async function publish(force) {
     const a = await g.getText('src/site.html').catch(() => ({ text: site, sha: null })), b = await g.getText('src/lessons.json').catch(() => ({ text: lessons, sha: null }));
     S.base = { site: a.text, siteSer: serialize(parseTpl(a.text), false), siteSha: a.sha, lessons: b.text, lessonsSha: b.sha };
     S.media = [...Object.keys(S.pending), ...S.media]; S.pending = {}; S.changes.clear(); local.del(DRAFT_KEY());
-    updateStatus(); renderMedia(); $('#banner').hidden = true;
+    updateStatus(); renderMedia(); regNotes(); $('#banner').hidden = true;
     dialog('Published ✦', '<p>Your changes are saved. The website updates itself in a few minutes.</p>', [['Done', '']]);
   } catch (e) {
     setStatus('Publishing failed', 'err');
